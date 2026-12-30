@@ -2,6 +2,8 @@
 
 ## 8.4.0 快速上手
 
+[辦公室預覽圖](PixelManager-8.4.0-Preview.png) · [53 秒動畫示範](PixelManager-8.4.0-Motion.mp4) · [圖文手冊](PixelManager-8.4.0-Guide.html)
+
 **8.4.0 新功能**　Codex 與 Claude 共用 GitHub 更新中心。在右側按 **Tab → 9**。啟動時自動查詢公開正式版，免 GitHub Token，每 24 小時最多自動檢查一次。
 
 左欄模型旁會顯示經理回報的推理強度，縮窄視窗時會自動換行。將滑鼠停在標籤上，可查看數值來源。
@@ -637,7 +639,7 @@ PowerShell 管理視窗生命週期、程序和工作資料。Windows PowerShell
 
 - Linux PowerShell 7 已用隔離資料夾與模擬發行項目測試匿名 HTTP 請求、舊憑證隔離、離線、查詢間隔、下載校驗、更新與回復。8.4.1 僅為模擬版號。
 - Chromium 使用模擬看板狀態檢查 Codex、Claude 的更新選單。Windows PowerShell 5.1、WebView2、真實公開 Release 下載及替換仍需在目標環境驗收。
-- 部分動畫示範沿用前版畫面。版本及操作以本手冊的 8.4.0 免 Token 說明為準。
+- 8.4.0 的辦公室預覽圖與 53 秒動畫均標示本版版號。影片依序展示 3D、Q 版、像素辦公室與四個時段的窗景。
 
 ### 8.3.4 既有功能驗證紀錄
 
