@@ -1,0 +1,81 @@
+﻿Pixel Manager 8.4.0   /   舊版移除與還原
+Windows 使用者版　｜　Windows PowerShell 5.1 或 PowerShell 7
+
+要從 8.1～8.3.3 升級？
+    可直接使用完整版的 Install.ps1，沿用原先的 PowerShell、平台和專案上層。
+    這份工具適合舊版 cx / ccx 搶先啟動、要停用舊安裝，或想移除舊電腦的程式時使用。
+    移除包可獨立使用，不必先安裝 8.4.0。不需要 Node.js、CLI、WebView2 或管理員身分。
+    工具不改變執行原則，指令碼未簽章。公司裝置請先依規定取得核准。
+
+一、先檢查，預設不寫檔
+
+    1. 等工單完成，在左側以 /exit 正常結束經理。關閉舊看板和使用中的舊版 PowerShell。
+    2. 將 ZIP 完整解壓縮。請保留 Legacy.json 與 Remove-Older.ps1 在同一個目錄。
+    3. 以原先安裝的 Windows 帳戶開啟一個新的 PowerShell，切換至放有這兩個檔案的目錄。
+    4. 執行以下唯讀掃描。只執行這一行不會移除任何項目。
+
+        .\Remove-Older.ps1
+
+    清單前的數字為本次的編號。標示「保留」或「略過」的項目不能選取。
+    自訂安裝位置可加 -ModuleRoot 'D:\Tools\Modules' 指定當初的使用者模組上層。
+    只輸入你自己的模組路徑，不要輸入管理員共用的模組目錄、專案目錄或 PixelManager81 本身。
+
+二、移除指定舊版
+
+        .\Remove-Older.ps1 -Remove
+
+    程式會重新掃描。請依這次顯示的編號選擇，例如 1 或 1,3 或 ALL。
+    按 Enter 留空即取消。再次核對名稱和位置，輸入大寫 REMOVE 才執行。
+    若有 7.x 程式與設定檔兩種項目，請一併選取對應啟動區塊，避免留下失效的捷徑。
+    每行「舊啟動區塊」會一次移除該設定檔內列出的所有舊指令。只想處理某個程式時不要選錯列。
+    程式不會強制結束其他處理程序。個別項目失敗時，已成功的其他項目仍會保留備份。
+    結束後關閉舊 PowerShell 再重開。已載入的函式和別名在關閉該工作階段前仍可能有效。
+    8.0 路徑如尚未在 Windows 生效，可登出 Windows 後重新登入。
+
+    可用以下指令確認仍有哪些啟動入口，或檢查留下的版本。
+
+        Get-Command -Name cx,ccx,cx7,ccx7,cx8,ccx8,pxclaude -All -ErrorAction SilentlyContinue
+        Get-Module -Name PixelManager81 -ListAvailable
+
+三、必要時還原
+
+        .\Remove-Older.ps1 -Restore
+
+    選取這份工具留下的備份，核對後輸入 RESTORE。自訂位置請同時加上原本的 -ModuleRoot。
+    已有同名程式、設定檔已經改動、原始備份不一致時會保留現狀。安裝 8.4.0 之後
+    無法直接以舊模組覆蓋新版。還原設定檔前要確認舊捷徑仍是你需要的，尤其是 cx 和 ccx。
+    若想還原 7.x，請同時選回程式與對應啟動區塊。還原 8.0 時只在個人 PATH 未變動時加回原項目。
+    備份位置會在操作時列出，名稱為 PM-retired-日期-時間-識別碼-原名稱，內容放在 payload。
+    這是可還原的移除，會保留備份占用的磁碟空間。備份可能含有個人設定，請留在本機。
+
+四、處理範圍
+
+    • 8.1 至 8.3.3
+      檢查文件資料夾下的 WindowsPowerShell\Modules 以及 PowerShell\Modules。
+      核對 PixelManager81.psd1 產品 GUID、RootModule、ModuleVersion 和程式檔。
+      8.3.4 與更新版本、名稱相同但無法驗證的目錄均保留。舊版 Codex 和 Claude
+      共用一個模組，移除該模組會同時停用當中兩個平台的啟動入口。
+      舊安裝器產生的 PM81-backup-* 已停用，預設不處理。若要整理，可加 -IncludeBackups
+      掃描，確認後以 -Remove -IncludeBackups 收入可還原備份。這個選項不會釋放空間。
+    • 8.0 Windows x64
+      僅處理可核對 .pixel8 和三種程式校驗值的 %LOCALAPPDATA%\PixelManager8\bin。
+      只在原設定啟用 path 且使用者 PATH 僅有一個完全相符的 bin 路徑時才一併移除該項目。
+      不修改系統 PATH，不會啟動舊 EXE。
+    • 7.x
+      依已知發行檔辨識 Codex 7.0、7.0.1、7.0.2、7.1 與 Claude 7.1 的獨立 build 目錄及啟動區塊。
+      其他 7.x 可識別相同的標準啟動區塊。未知的程式目錄保留。
+    • 3.1 至 6 與第 7 版的命令
+      辨識個人 PowerShell 設定檔中的 Pixel Manager 3.1 cx、Pixel Manager 6 for Claude Code、
+      Pixel Manager 7 cx7 和 Claude Pixel Manager 7 ccx7 原始標記與內容。包含可核對的
+      7.1 組合包 Node 路徑。設定檔會完整備份，只抽掉符合的舊指令，其他內容與編碼照舊。
+      已簽章、標記不完整、重複、有語法問題或手動改寫的區塊，會略過整份設定檔。
+      無標記的舊版、自訂別名、其他登入帳戶及非標準設定檔不會處理。
+    • 不處理
+      使用者的 manager、manager-task、專案和原始碼，Codex / Claude 官方程式、登入與對話，
+      PixelManager81\config.json、8.0 資料、共用的早期 runtime、Node.js、外掛、Hook、主題、
+      安裝來源、已下載的 ZIP 或 .cjs。這份工具不會清空個人資料或永久刪除備份。
+      .\Install.ps1 -Remove 是完整安裝包的另一項功能，會停用當前模組。要清舊版本請用本文的指令。
+
+驗證說明
+    已在隔離測試目錄使用 PowerShell 7 驗證預覽、取消、選擇、保留新版、拒絕覆蓋和還原。
+    未在實體 Windows 電腦測試 Windows PowerShell 5.1、登錄檔 PATH 更新或各公司的執行政策。
