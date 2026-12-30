@@ -1,0 +1,6 @@
+# The installer checks exact SHA-256 file bytes. Preserve existing line endings.
+* -text
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.zip binary

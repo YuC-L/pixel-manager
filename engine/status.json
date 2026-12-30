@@ -1,0 +1,25 @@
+{
+ "name": "ember_status",
+ "title": "Ember Dashboard",
+ "description": "Local, read-only Codex footer. Display only. There are no agent actions.",
+ "inputSchema": {
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+ },
+ "annotations": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "openWorldHint": false
+ },
+ "_meta": {
+  "openai/ui": {
+   "entrypoints": [
+    {
+     "type": "statusline",
+     "resourceUri": "ui://ember-local/dashboard"
+    }
+   ]
+  }
+ }
+}
