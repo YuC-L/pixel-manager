@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+<title>Claude Pixel Manager 8.4.0</title><link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="mainHeader">
+ <div class="brand"><svg width="29" height="30" viewBox="0 0 30 32" fill="none"><path fill="#ffccab" d="M2 8 15 1l13 7-13 7z"/><path fill="#e98f67" d="M2 11l11.5 6.2V31L2 24.4z"/><path fill="#b85f45" d="M16.5 17.2 28 11v13.4L16.5 31z"/><path stroke="#5a2d24" stroke-width="1.7" d="m5.5 16 4 4-4 1.6"/></svg>Claude Pixel Manager <b>8.4.0</b></div>
+ <span class="vr"></span><span class="path" id="breadcrumb"></span>
+ <div class="grow"></div><span id="mode"></span><button class="icon" id="toggle" title="顯示或收起看板" aria-label="顯示或收起看板" data-icon="panel"></button>
+ <button class="icon" id="dots" title="更多功能" aria-label="更多功能" data-icon="more"></button>
+</header>
+<main>
+ <section id="left" aria-label="經理">
+  <div class="bar"><span class="terminalSign" data-icon="term"></span><strong>Claude Code</strong><span class="divider">/</span><span class="sub">經理對話</span><span class="grow"></span><span id="connection"></span></div>
+  <div id="shell"></div>
+  <div id="demo" hidden>
+   <div id="dialogue"></div>
+   <div class="demoControls">
+    <div class="hint"><span data-icon="play"></span>試播角色動作<span class="grow"></span><button class="link" id="restore">重設示範</button></div>
+    <div id="scenes"></div>
+   </div>
+  </div>
+ </section>
+ <div id="grip" role="separator" tabindex="0" aria-label="調整左右寬度" aria-orientation="vertical"></div>
+ <section id="right" tabindex="0" aria-label="團隊看板">
+  <div id="graph">
+   <div id="miniBar" hidden><strong>Claude 8.4.0</strong><button id="miniState"></button><button id="miniBack">還原 ↗</button></div>
+   <div id="top">
+    <div class="bar officebar"><span class="mint" data-icon="team"></span><strong>團隊辦公室</strong><span class="grow"></span>
+     <div class="seg" id="styles"><button data-style="plush">3D</button><button data-style="toon">Q 版</button><button data-style="pixel">像素</button></div>
+     <button class="icon" id="minus" data-icon="minus" title="縮小" aria-label="縮小"></button>
+     <button class="icon" id="plus" data-icon="plus" title="放大" aria-label="放大"></button>
+     <button class="icon" id="reset" data-icon="reset" title="還原視角" aria-label="還原視角"></button>
+     <button class="icon" id="pause" title="暫停動作" aria-label="暫停動作"></button>
+     <button class="icon" id="fold" data-icon="up" title="收合辦公室" aria-label="收合辦公室"></button>
+    </div>
+    <div id="cast"><div id="stage" title="拖曳旋轉 · 滾輪縮放 · 點選角色進入工作區 · 再點一次回全景"></div><div id="people"></div></div>
+   </div>
+   <div id="tabs"><button id="current">目前任務 <b id="total">0</b></button><button id="history">歷史 <kbd>H</kbd></button><span class="grow"></span><span id="counts"></span></div>
+   <div id="alerts" hidden></div>
+   <div id="subline" hidden></div><section id="workroom" hidden></section>
+   <div id="list"></div>
+   <footer><button id="paths"></button><span class="grow"></span><button id="menu"><span data-icon="grid"></span>選單 <kbd>Tab</kbd></button></footer>
+  </div>
+  <div id="classic" hidden><div class="bar"><b>經典看板</b><span class="grow"></span><button class="link" id="back">返回 3D 辦公室</button></div><div id="retro"></div></div>
+ </section>
+</main>
+<dialog id="modal"><div class="modalTop"><h2></h2><button class="icon" data-icon="close" id="dismiss" aria-label="關閉"></button></div><div class="content"></div></dialog>
+<div id="toast" hidden role="status"></div>
+<dialog id="prompt81"><button>返回</button><pre></pre></dialog><script src="bridge.js"></script><script src="app.js"></script></body></html>
