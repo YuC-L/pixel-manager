@@ -43,6 +43,26 @@ function Set-Mini813([bool]$On){
  $wire=if($On){'{"mini":true}'}else{'{"mini":false}'}
  $web.CoreWebView2.PostWebMessageAsJson($wire)
 }
+# Native right-click paste never reads or serializes the clipboard in PowerShell.
+# Resolve a command supplied for this one editable target by WebView2 itself.
+function Select-TerminalPaste843($Core,$Event){
+ $Event.Handled=$true
+ $at=$state.pasteGesture843
+ $state.pasteGesture843=$null
+ if(!$at -or $state.close -or $state.mini -or !$state.ready -or $Vendor -cne 'codex' -or $Probe){return}
+ $age=([DateTime]::UtcNow-$at).TotalMilliseconds
+ if($age -lt 0 -or $age -gt 1200 -or $state.url -cne 'https://pixel-manager813.invalid/index.html' -or $Core.Source -cne $state.url){return}
+ $target=$Event.ContextMenuTarget
+ # Some runtimes report IsRequestedForMainFrame=false even on this single-page
+ # editable field. Require an unframed view and both exact URIs on every request.
+ if(!$state.unframed844 -or !$target.IsEditable -or $target.PageUri -cne $state.url -or $target.FrameUri -cne $state.url){return}
+ foreach($command in $Event.MenuItems){
+  if($command.Name -eq 'paste' -and $command.IsEnabled -and $command.Kind.ToString() -eq 'Command'){
+   $Event.SelectedCommandId=$command.CommandId
+   return
+  }
+ }
+}
 function Connect-View813{
  $core=$web.CoreWebView2
  $core.SetVirtualHostNameToFolderMapping('pixel-manager813.invalid',$localUi,[Microsoft.Web.WebView2.Core.CoreWebView2HostResourceAccessKind]::Deny)
@@ -57,7 +77,23 @@ function Connect-View813{
  $settings.IsSwipeNavigationEnabled=$false
  $core.add_NewWindowRequested({param($s,$e) $e.Handled=$true})
  $core.add_DownloadStarting({param($s,$e) $e.Cancel=$true})
+ if($Vendor -ceq 'codex' -and !$Probe){
+  try{
+   # No child frames are needed. Permanently disarm this fast path if any is created.
+   $core.add_FrameCreated({param($s,$e) $state.unframed844=$false;$state.pasteGesture843=$null})
+   $core.add_FrameNavigationStarting({param($s,$e) $e.Cancel=$true;$state.unframed844=$false;$state.pasteGesture843=$null})
+   $state.unframed844=$true
+   $core.add_ContextMenuRequested({param($s,$e)
+    try{Select-TerminalPaste843 $s $e}catch{$e.Handled=$true}
+   })
+   $settings.AreDefaultContextMenusEnabled=$true
+   $state.nativePaste843=$true
+  }catch{$settings.AreDefaultContextMenusEnabled=$false}
+ }
  $core.add_PermissionRequested({param($s,$e)
+  if($Vendor -ceq 'codex' -and $e.PermissionKind.ToString() -eq 'ClipboardRead'){
+   try{$e.SavesInProfile=$false}catch{}
+  }
   $e.State=[Microsoft.Web.WebView2.Core.CoreWebView2PermissionState]::Deny
   if(($e.Uri -ceq $state.url -or ($Vendor -ne 'antigravity' -and $e.Uri -cin 'https://pixel-manager813.invalid/','https://pixel-manager813.invalid')) -and $web.CoreWebView2.Source -ceq $state.url -and $e.IsUserInitiated -and $e.PermissionKind.ToString() -eq 'ClipboardRead'){
    $e.State=[Microsoft.Web.WebView2.Core.CoreWebView2PermissionState]::Allow
@@ -77,7 +113,17 @@ function Connect-View813{
   try{
    if($state.close -or $e.Source -cne $state.url -or $web.CoreWebView2.Source -cne $state.url){return}
    $msg=$e.WebMessageAsJson
+   if($state.nativePaste843 -and $msg -ceq '"pm843:armPaste"'){
+    if($state.ready -and !$state.mini -and $state.url -ceq 'https://pixel-manager813.invalid/index.html'){
+     $state.pasteGesture843=[DateTime]::UtcNow
+    }
+    return
+   }
+   if($msg -ceq '"pm843:disarmPaste"'){$state.pasteGesture843=$null;return}
    if($msg -ceq '"pm813:ready"'){
+    if($state.nativePaste843 -and $state.url -ceq 'https://pixel-manager813.invalid/index.html'){
+     $s.PostWebMessageAsJson('{"nativePaste843":true}')
+    }
     $state.ready=$true
     if(!$Probe){$state.focus=$true}
     if($Probe -and $state.displayed){$state.ok=$true;$state.close=$true}
@@ -157,7 +203,7 @@ try{
  $phase='form'
  [Windows.Forms.Application]::EnableVisualStyles()
  $form=[Windows.Forms.Form]::new()
- $form.Text="Pixel Manager 8.4.3   /   $appName"
+ $form.Text="Pixel Manager 8.4.4   /   $appName"
  $form.StartPosition='CenterScreen'
  $form.MinimumSize=[Drawing.Size]::new(880,550)
  $form.Size=[Drawing.Size]::new(1390,850)

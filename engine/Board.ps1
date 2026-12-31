@@ -134,6 +134,7 @@ function Invoke-Board81($R){
    if(!$plan){throw '預覽已變動、已使用或已到期。'}
    if($R.action -eq 'cancel'){$plan.state='cancelled';return @{message='已取消預覽。'}}
    if($R.action -ne 'approve'){throw '請先確認方案。'}
+   if(Test-StaleNumber844 $plan){throw '預覽票號已使用。請取消這份預覽，再重新建立。'}
    $plan.state='approved'
    New-Turn81 "使用者已在右側核准此案。請呼叫 dispatch_launch_plan 一次，plan_id=$($plan.id) 。若失敗請先確認，禁止重開票。" $true
    return @{message='已核准，等候經理啟動。'}
@@ -178,7 +179,14 @@ function Invoke-Board81($R){
   }
   'width'{if($R.value -notin 27,32,35,40){throw '不支援的寬度。'};$b.width=[int]$R.value;return @{message='下次啟動經典模式生效。'}}
   'round'{
-   if($R.confirm -ne $b.round -or @($b.tasks|Where-Object {$_.state -in 'working','queued','ask' -or $_.audit -eq 'running'}).Count -or $managerBusy -or @(Get-Plans81).Count){throw '請先核對經理、執行中及待答工單。'}
+   if(($R.confirm -isnot [int] -and $R.confirm -isnot [long]) -or $R.confirm -ne $b.round -or @($b.tasks|Where-Object {$_.state -in 'working','queued','ask' -or $_.audit -eq 'running'}).Count -or $managerBusy -or @(Get-Plans81).Count){throw '請先核對經理、執行中及待答工單。'}
+   if($vendor -in 'codex','claude' -and @($b.tasks).Count -eq 0){
+    $approved844=@($b.plans|Where-Object {$_.owner -eq $owner -and $_.state -eq 'approved' -and (Get-Time81)-$_.at -le 86400000})
+    foreach($plan in $approved844){if(!(Test-StaleNumber844 $plan)){throw '仍有已核准未啟動的派工，請先核對。'}}
+    # Never let resetting the display counter revive an obsolete approval.
+    foreach($plan in $approved844){$plan.state='cancelled'}
+    Add-Member -InputObject $b -NotePropertyName taskSeq844 -NotePropertyValue 0L -Force
+   }
    $b.managerTokens=0;if($b.PSObject.Properties['totalKnown843']){$b.totalKnown843=$false};$b.round++;$b.cue=$null;return @{message="進入第 $($b.round) 輪。已保留歷史。"}
   }
   'cross'{
@@ -266,7 +274,7 @@ function Invoke-Board81($R){
    if($t.desktop834.state -eq 'sending' -or $t.cleared834){throw '請先核對對話開啟或清理進度。'}
    if($t.state -notin 'done','cancelled' -or $t.audit -eq 'running' -or $jobs.ContainsKey($t.id)){throw '請先完成或取消原票。'}
    if(@($b.tasks|Where-Object {$_.state -notin 'done','cancelled' -and ($_.after -contains $t.id -or $_.sources -contains $t.id)}).Count){throw '尚有任務依賴這張票。'}
-   if($R.confirm -cne $t.id){throw '請確認卡號。'}
+   if($R.confirm -isnot [string] -or $R.confirm -cne $t.id){throw '請確認卡號。'}
    $b.tasks=@($b.tasks|Where-Object id -ne $t.id)
    $pendingNotices.Remove($t.id)
    return @{message='已移除卡片，保留對話、專案與工單文件。';location=''}

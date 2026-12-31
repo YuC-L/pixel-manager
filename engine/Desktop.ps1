@@ -77,7 +77,7 @@ function Invoke-Server81($Operation,$Card,$Kind='chat',$Plan=$null){
   throw "Codex $Method 本機服務未回應，請關閉預覽並核對原對話。請勿連續重試。"
  }
  try{
-  $params834=@{clientInfo=@{name='pixel_board';title='Pixel Manager';version='8.4.3'}}
+  $params834=@{clientInfo=@{name='pixel_board';title='Pixel Manager';version='8.4.4'}}
   if($Operation -ne 'catalog'){$params834.capabilities=@{experimentalApi=$true}}
   $init=Call-Server81 1 'initialize' $params834
   Write-Input81 $pr '{"method":"initialized"}'
@@ -454,6 +454,8 @@ function Read-DesktopCli834{
 function Update-Desktop834{
  if($vendor -eq 'antigravity'){return}
  if($openProbe834){Read-DesktopCli834;return}
+ # Do not start a queued desktop open once the local terminal has ended.
+ if($WebTerminal -and $tty.ended){return}
  if($purgePreview834){
   if($purgePreview834.expires -gt (Get-Time81)){return}
   $script:purgePreview834=$null
@@ -630,7 +632,21 @@ function Remove-BoardTicket834($Card,$Request){
   if($Card.state -eq 'ask'){$phrase="CANCEL $($Card.id) $phrase"}
   if($preview.localOnly){$phrase="LOCAL $phrase"}
  }
- if($Request.closed -isnot [bool] -or !$Request.closed -or $Request.confirm -isnot [string] -or $Request.confirm -cne $Card.thread -or $Request.pin -isnot [string] -or $Request.pin -cne $phrase){throw '確認文字或對話 ID 不符，已取消。'}
+ # The graphical review requires explicit scope consent. Terminal clients use the typed phrase.
+ $agreed=$false
+ if($Request.PSObject.Properties['approval844']){
+  $choice=$Request.approval844
+  $count844=if($full){$plan.files.Count}else{0}
+  $local844=($full -and $preview.localOnly)
+  $agreed=($choice -is [pscustomobject] -and $choice.accepted -is [bool] -and $choice.accepted -and
+   $choice.action -is [string] -and $choice.action -ceq $Request.op -and $choice.ref -is [string] -and $choice.ref -ceq $Card.ref -and
+   $choice.cancelAsk -is [bool] -and $choice.cancelAsk -eq ($Card.state -eq 'ask') -and
+   $choice.localOnly -is [bool] -and $choice.localOnly -eq $local844 -and
+   ($choice.files -is [int] -or $choice.files -is [long]) -and $choice.files -eq $count844)
+ }else{
+  $agreed=($Request.pin -is [string] -and $Request.pin -ceq $phrase)
+ }
+ if($Request.closed -isnot [bool] -or !$Request.closed -or $Request.confirm -isnot [string] -or $Request.confirm -cne $Card.thread -or !$agreed){throw '確認文字、勾選範圍或對話 ID 不符，已取消。'}
  $where=''
  if($full){
   foreach($f in $plan.files){Assert-Unlocked843 $f.path ([IO.Path]::GetFileName($f.path))}

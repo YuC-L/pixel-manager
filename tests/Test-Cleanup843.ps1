@@ -82,6 +82,18 @@ function Commit843($x,$p,$pin=$null){
  if(!$pin){$pin=$p.phrase}
  Invoke-Board81 ([pscustomobject]@{op='purge';pin=$pin;closed=$true;confirm=$x.thread;token=$p.token;id=$x.id;rev=$x.rev;key=Get-Key81 $x})
 }
+# Construct the graphical request using the same JSON types as the board transport.
+function Graphical844($Card,$Preview=$null){
+ $op=if($Preview){'purge'}else{'recycle'}
+ $choice=@{accepted=$true;action=$op;ref=$Card.ref;cancelAsk=($Card.state -eq 'ask');localOnly=[bool]$Preview.localOnly;files=@($Preview.files|Where-Object {$_}).Count}
+ $wire=@{op=$op;id=$Card.id;rev=$Card.rev;key=Get-Key81 $Card;closed=$true;confirm=$Card.thread;approval844=$choice}
+ if($Preview){$wire.token=$Preview.token}
+ ConvertFrom-Json (ConvertTo-Text81 $wire)
+}
+function Original844($Card){
+ if($vendor -eq 'codex'){return Join-Path $sessionDir ("rollout-test-"+$Card.thread+'.jsonl')}
+ Join-Path $claudeProject ($Card.thread+'.jsonl')
+}
 try{
  $env:CODEX_HOME=Join-Path $temp 'codex'
  $sessionDir=Join-Path $env:CODEX_HOME 'sessions'
@@ -159,6 +171,110 @@ try{
  Save-DeleteReceipt834 $restored 'full' $false
  Fails843 {Commit843 $restored (Preview843 $restored)} '重新出現'
  Check843 ([IO.File]::Exists((Join-Path $claudeProject ($restored.thread+'.jsonl')))) 'restored Claude protected'
+ # Test graphical actions on isolated boards. All originals and project files are synthetic.
+ foreach($vendor in 'codex','claude'){
+  $b=[pscustomobject]@{vendor=$vendor;tasks=@()}
+  $projectFile=Join-Path $projectFolder 'keep.txt'
+  [IO.File]::WriteAllText($projectFile,'Keep')
+  $n=$attempts843
+  $card=Ticket843 'T10'
+  $original=Original844 $card
+  $requestFile=Join-Path (Get-TaskPath81 $card) 'request.md'
+  $drop=[pscustomobject]@{op='drop';id=$card.id;rev=$card.rev;key=Get-Key81 $card;confirm='T11'}
+  Fails843 {Invoke-Board81 $drop} '卡號'
+  $drop.confirm=@($card.id)
+  Fails843 {Invoke-Board81 $drop} '卡號'
+  $drop.confirm=$card.id
+  $null=Invoke-Board81 $drop
+  Check843 (!$b.tasks.Count -and $attempts843 -eq $n -and [IO.File]::Exists($original) -and [IO.File]::Exists($requestFile)) "$vendor card only"
+  $card=Ticket843 'T11'
+  $original=Original844 $card
+  $requestFile=Join-Path (Get-TaskPath81 $card) 'request.md'
+  $req=Graphical844 $card
+  $req.approval844.action='purge'
+  Fails843 {Invoke-Board81 $req} '勾選'
+  $req=Graphical844 $card
+  $req.approval844.files=2
+  Fails843 {Invoke-Board81 $req} '勾選'
+  $req=Graphical844 $card
+  $req.PSObject.Properties.Remove('approval844')
+  Fails843 {Invoke-Board81 $req} '確認文字'
+  $result=Invoke-Board81 (Graphical844 $card)
+  $expected=if($vendor -eq 'codex'){'deleted'}else{'recycled'}
+  Check843 ($result.checked.card -and $result.checked.files -eq 0 -and $result.checked.conversation -ceq $expected -and ![IO.File]::Exists($original) -and [IO.File]::Exists($requestFile)) "$vendor conversation and card only"
+  # A terminal confirmation still requires the right PIN when no checkbox was submitted.
+  $card=Ticket843 'T12'
+  $req=[pscustomobject]@{op='recycle';id=$card.id;rev=$card.rev;key=Get-Key81 $card;closed=$true;confirm=$card.thread;pin='wrong'}
+  Fails843 {Invoke-Board81 $req} '確認文字'
+  $req.pin=$card.thread.Substring($card.thread.Length-6)
+  $result=Invoke-Board81 $req
+  Check843 ($result.checked.card -and $result.checked.files -eq 0 -and $result.checked.conversation -ceq $expected) "$vendor terminal conversation PIN"
+  $card=Ticket843 'T13'
+  $original=Original844 $card
+  $folder=Get-TaskPath81 $card
+  $requestFile=Join-Path $folder 'request.md'
+  $report=Join-Path $folder 'report-001.md'
+  $export=Join-Path $folder 'reader.md'
+  [IO.File]::WriteAllText($export,'Keep')
+  $n=$attempts843
+  foreach($change in @(
+   { $req.approval844.accepted=$false }
+   { $req.approval844.accepted='true' }
+   { $req.approval844.action='recycle' }
+   { $req.approval844.ref=New-Id81 }
+   { $req.approval844.cancelAsk=$true }
+   { $req.approval844.localOnly=$true }
+   { $req.approval844.files=1 }
+   { $req.approval844.files='2' }
+   { $req.approval844.PSObject.Properties.Remove('localOnly') }
+   { $req.approval844=$null }
+   { $req.approval844.accepted=$false;$req|Add-Member NoteProperty pin $preview.phrase }
+   { $req.closed='true' }
+   { $req.closed=$false }
+   { $req.confirm=[guid]::NewGuid().ToString() }
+  )){
+   $preview=Preview843 $card
+   $req=Graphical844 $card $preview
+   & $change
+   Fails843 {Invoke-Board81 $req} '勾選'
+  }
+  Fails843 {Invoke-Board81 (Graphical844 $card $preview)} '預覽已失效'
+  $preview=Preview843 $card
+  $null=Invoke-Board81 @{op='cancelPurge';token=$preview.token}
+  Fails843 {Invoke-Board81 (Graphical844 $card $preview)} '預覽已失效'
+  $preview=Preview843 $card
+  $purgePreview834.items[$preview.token].expires=(Get-Time81)-1
+  Fails843 {Invoke-Board81 (Graphical844 $card $preview)} '預覽已失效'
+  $preview=Preview843 $card
+  [IO.File]::WriteAllText($report,'Changed')
+  Fails843 {Invoke-Board81 (Graphical844 $card $preview)} '已改變|已變更'
+  [IO.File]::WriteAllText($report,'Report',$utf)
+  Check843 ($attempts843 -eq $n -and !$card.cleared834 -and $b.tasks.Count -eq 1 -and [IO.File]::Exists($original) -and [IO.File]::Exists($requestFile)) "$vendor rejected requests leave card, original and files intact"
+  # Separate tokens in one batch. Each consent covers its own target and scope.
+  $ask=Ticket843 'T14' 'ask'
+  $p1=Preview843 $card;$p2=Preview843 $ask
+  Fails843 {Invoke-Board81 (Graphical844 $ask $p1)} '預覽已失效'
+  $req=Graphical844 $ask $p2
+  $req.approval844.cancelAsk=$false
+  Fails843 {Invoke-Board81 $req} '勾選'
+  Check843 ($ask.state -eq 'ask' -and $attempts843 -eq $n) "$vendor unanswered ticket retained"
+  $result=Invoke-Board81 (Graphical844 $card $p1)
+  Check843 ($result.checked.card -and $result.checked.files -eq 2 -and $result.checked.conversation -ceq $expected -and ![IO.File]::Exists($original) -and ![IO.File]::Exists($report) -and ![IO.File]::Exists($requestFile) -and [IO.File]::Exists($export)) "$vendor full graphical removal preserves export"
+  $result=Invoke-Board81 (Graphical844 $ask (Preview843 $ask))
+  Check843 ($ask.state -eq 'cancelled' -and $result.checked.files -eq 2 -and !$result.checked.localOnly -and !$b.tasks.Count) "$vendor graphical cancellation and full removal"
+  $n=$attempts843
+  foreach($state in 'done','ask'){
+   $missing=Ticket843 'T15' $state
+   [IO.File]::Delete((Original844 $missing))
+   $preview=Preview843 $missing $true
+   $req=Graphical844 $missing $preview
+   $req.approval844.localOnly=$false
+   Fails843 {Invoke-Board81 $req} '勾選'
+   $result=Invoke-Board81 (Graphical844 $missing (Preview843 $missing $true))
+   Check843 ($result.checked.localOnly -and $result.checked.conversation -ceq 'absent' -and $result.checked.files -eq 2 -and $attempts843 -eq $n -and !$b.tasks.Count) "$vendor $state local-only removal without another delete"
+  }
+  Check843 ([IO.File]::ReadAllText($projectFile) -ceq 'Keep') "$vendor project untouched"
+ }
  "PASS cleanup $tests843 assertions"
 }finally{
  $env:CODEX_HOME=$beforeCX;$env:CLAUDE_CONFIG_DIR=$beforeCC

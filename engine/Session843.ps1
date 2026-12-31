@@ -5,7 +5,7 @@ function Initialize-Session843 {
  $script:seenSid843=''
  $script:explicitExit843=$false
  $fields=@{
-  managers843=@();managerDesktop843=($b.desktopMode834 -ne 'manual')
+  managers843=@();managerDesktop843=($vendor -eq 'claude' -and $b.desktopMode834 -ne 'manual')
   reviewDesktop843=$false;economy843=$false;totalKnown843=([long]$b.managerTokens -gt 0)
  }
  foreach($k in $fields.Keys){
@@ -119,16 +119,19 @@ function Open-Manager843([string]$Sid,[switch]$AfterExit){
  return @{message=$note}
 }
 function Close-Manager843 {
- if($vendor -notin 'codex','claude' -or !$normal84 -or $relay83 -or !$b.managerDesktop843){return}
+ if($vendor -notin 'codex','claude' -or !$normal84 -or $relay83){return}
  if($nativeMode -and !($WebTerminal -and $tty.ended -and $tty.code -eq 0)){return}
  if(!$nativeMode -and (!$script:explicitExit843 -or $managerBusy)){return}
+ if(!$b.managerDesktop843){Write-Host '結束經理　自動開啟已關閉，未送出經理對話的桌面開啟要求。';return}
  Sync-Manager843 -Force
  $last=Get-CurrentManager843
- if(!(Test-Id81 $last) -or $last -cne $script:seenSid843){return}
+ if(!(Test-Id81 $last) -or $last -cne $script:seenSid843){Write-Host '結束經理　未取得可核對的經理 ID，未送出桌面開啟要求。';return}
  $item=$b.managers843|Where-Object id -ceq $last|Select-Object -First 1
  if($item -and $item.phase -eq 'ready'){
   $result=Open-Manager843 $last -AfterExit
-  Write-Host "經理桌面續談　$($result.message)"
+  Write-Host "經理桌面續談　ID 末六碼 $($last.Substring($last.Length-6))　$($result.message)"
+ }else{
+  Write-Host '結束經理　這次沒有另送經理對話的開啟要求。'
  }
 }
 function Test-Economy843 {
