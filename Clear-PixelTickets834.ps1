@@ -1,7 +1,7 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-  Inspect three selected Pixel Manager 8.4.0 Codex tickets. Only -Clean with a local typed confirmation can delete.
+  Inspect three selected Pixel Manager 8.4.1 Codex tickets. Only -Clean with a local typed confirmation can delete.
 .DESCRIPTION
   Requires the original local board. Close the manager and the target chats first.
   Only the identified worker threads, generated requests/reports and their three cards are in scope.
@@ -129,7 +129,7 @@ function Start-LocalRpc834{
  foreach($k in 'CODEX_THREAD_ID','CODEX_SESSION_ID','PIXEL_TICKET'){$psi.EnvironmentVariables.Remove($k)}
  $script:process=[Diagnostics.Process]::Start($psi)
  $script:errRead=$process.StandardError.ReadToEndAsync()
- $init=Invoke-LocalRpc834 'initialize' @{clientInfo=@{name='pixel_cleanup';title='Pixel Manager';version='8.4.0'};capabilities=@{experimentalApi=$true}}
+ $init=Invoke-LocalRpc834 'initialize' @{clientInfo=@{name='pixel_cleanup';title='Pixel Manager';version='8.4.1'};capabilities=@{experimentalApi=$true}}
  $process.StandardInput.WriteLine('{"method":"initialized"}');$process.StandardInput.Flush()
  $want=if($env:CODEX_HOME){$env:CODEX_HOME}else{Join-Path $HOME '.codex'}
  if(!(Test-PathMatch834 $init.codexHome $want)){throw '無法核對 Codex 使用者目錄。'}
@@ -170,7 +170,7 @@ try{
  $board=Read-Local834 $db
  if($board.schema -ne 81 -or $board.vendor -ne 'codex' -or !(Test-PathMatch834 $board.work $work)){throw '看板與工作位置不符。'}
  $all=@($board.tasks|Where-Object {$_.project -eq $Project -and !$_.legacy -and !$_.qa}|Sort-Object updated -Descending)
- Write-Host "Pixel Manager 8.4.0　｜　Codex　三張工單清理" -ForegroundColor Cyan
+ Write-Host "Pixel Manager 8.4.1　｜　Codex　三張工單清理" -ForegroundColor Cyan
  Write-Host "看板　$work　　專案　$projectDir"
  if(!$all.Count){Write-Host '此看板找不到對應工單。未刪除任何資料。';return}
  foreach($card in $all){

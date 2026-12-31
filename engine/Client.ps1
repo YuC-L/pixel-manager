@@ -41,11 +41,11 @@ function Short-Line81($Line){
  $plain
 }
 $vendor=[IO.File]::ReadAllText((Join-Path $Session 'vendor.txt'))
-if($vendor -notin 'codex','claude'){throw '未知的終端機種類。'}
+if($vendor -notin 'codex','claude','antigravity'){throw '未知的終端機種類。'}
 if($Pane -eq 'native'){
  . (Join-Path $PSScriptRoot 'Workers.ps1')
  $setup=Get-Json81 (Join-Path $Session 'native.json')
- if([IO.Path]::GetFileName($setup.exe) -ne "$vendor.exe" -or $setup.exe -match '(^\\\\|[\\/]node_modules[\\/])' -or ![IO.Path]::IsPathRooted($setup.exe) -or ![IO.File]::Exists($setup.exe)){throw '請核對原生 CLI。'}
+ if([IO.Path]::GetFileName($setup.exe) -ne $(if($Vendor -eq 'antigravity'){'agy.exe'}else{"$Vendor.exe"}) -or $setup.exe -match '(^\\\\|[\\/]node_modules[\\/])' -or ![IO.Path]::IsPathRooted($setup.exe) -or ![IO.File]::Exists($setup.exe)){throw '請核對原生 CLI。'}
  try{
   $quoted=($setup.argv|ForEach-Object {Format-Arg81 $_}) -join ' '
   $pr=Start-Process -FilePath $setup.exe -ArgumentList $quoted -NoNewWindow -PassThru
@@ -275,6 +275,7 @@ while([IO.Directory]::Exists($Session) -and ![IO.File]::Exists((Join-Path $Sessi
 
    { $viaMenu834 -and $_ -in 'D7','NumPad7' }{
     $modes834=@{manual='手動';each='逐張驗收後';batch='整批完成後'}
+    if($vendor -eq 'antigravity'){Show-Message81 '請選有對話的工單後按 O 進行終端續談。此平台不自動開啟原對話。';continue}
     Write-Host "開啟原對話　目前為 $($modes834[$state.desktopMode])"
     Write-Host '1 手動   2 逐張驗收後   3 整批完成後（預設）'
     Write-Host '改為手動會取消尚未送出的開啟要求，不影響工單。'

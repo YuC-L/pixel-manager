@@ -1,6 +1,7 @@
 ﻿function Test-Model81($Model,$Effort){
  if(!$Model -and !$Effort){return}
  if($Model -notmatch '^[a-zA-Z0-9][A-Za-z0-9._/-]{0,110}$' -or ($Effort -and $Effort -notin 'minimal','low','medium','high','xhigh','max','none')){throw '無效的模型或推理強度。'}
+ if($vendor -eq 'antigravity' -and $Effort -and $Effort -cnotin 'low','medium','high','xhigh','max'){throw '請確認 agy models 支援此推理強度。'}
  if($vendor -eq 'claude' -and $Model -notin 'opus','sonnet','haiku'){throw '請使用清單中的 Claude 模型。'}
 }
 function Start-Batch81($Request,[switch]$Preview,[switch]$Approved){
@@ -17,6 +18,7 @@ function Start-Batch81($Request,[switch]$Preview,[switch]$Approved){
   if($code -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,69}$' -or $codes -contains $code -or @($b.tasks|Where-Object {$_.code -eq $code -and $_.project -eq $info.project -and $_.round -eq $b.round}).Count){throw "票號 $code 重複或無效，請核對原票。"}
   $codes+=$code
   if(!([string]$item.title).Trim() -or !([string]$item.details).Trim() -or $item.details.Length -gt 16000 -or $item.title.Length -gt 240){throw '請提供完整的工單標題與需求。'}
+  if($vendor -eq 'antigravity' -and $item.edit){throw 'Antigravity 暫不接受修改票。請先確認需求是否允許改為唯讀。'}
   if($item.edit -and $item.repo){throw '修改票請使用專案根目錄並列出相對路徑。'}
   $deps=@()
   foreach($v in $item.after){if([int]$v -lt 1 -or [int]$v -ge $i){throw '前置工單請填本批較早工單的位置，從 1 開始。'};$deps+=[int]$v}

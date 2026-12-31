@@ -23,7 +23,7 @@ function Put84($Path,[string]$Value){
 }
 function New-Sample84($Folder,$Build){
  Put84 (Join-Path $Folder 'PixelManager81.psd1') "@{ModuleVersion='$Build';RootModule='PixelManager81.psm1';GUID='d264ba4a-223c-49c9-97b4-58803cebfd19'}"
- foreach($unit in 'UpdateAgent','UpdateInstall','UpdateBoard','UpdateCore','Office','Board','Store','Mcp','Window'){Put84 (Join-Path $Folder "engine/$unit.ps1") "# $Build"}
+ foreach($unit in 'UpdateAgent','UpdateInstall','UpdateBoard','UpdateCore','Office','Board','Store','Mcp','Window','Antigravity'){Put84 (Join-Path $Folder "engine/$unit.ps1") "# $Build"}
  Put84 (Join-Path $Folder 'PixelManager81.psm1') "# $Build"
  foreach($platform in 'codex','claude'){
   foreach($name in 'app.js','index.html','bridge.js','app.css'){Put84 (Join-Path $Folder "ui/$platform/$name") $Build}
@@ -61,11 +61,37 @@ try{
  $boardFile=Join-Path $pmData84 'codex/board.json'
  Put84 $boardFile 'keep'
  $cfgHash=Get-FileDigest84 $cfg
- $next='8.4.1'
+ $currentBuild=[version]$pmVersion84
+ $next='{0}.{1}.{2}' -f $currentBuild.Major,$currentBuild.Minor,($currentBuild.Build+1)
  $kit=Join-Path $temp 'kit'
  $zip=Join-Path $temp 'release.zip'
  New-Sample84 $pmBase84 $pmVersion84
  New-Sample84 $kit $next
+ # Exercise all seven edition choices without contacting any provider.
+ $cfgSaved=[IO.File]::ReadAllBytes($cfg)
+ foreach($mask in 1..7){
+  $edition=@{codex='';claude='';antigravity='';terminalOnly=$false}
+  if($mask -band 1){$edition.codex='codex.exe'}
+  if($mask -band 2){$edition.claude='claude.exe'}
+  if($mask -band 4){$edition.antigravity='agy.exe'}
+  Put84 $cfg (ConvertTo-Json $edition)
+  $settings=Get-Layout84
+  $fixture=Join-Path $temp "layout-$mask"
+  foreach($file in Get-InstalledFiles84 $kit){
+   if(Test-Included84 $settings $file){Put84 (Join-Path $fixture $file) ([IO.File]::ReadAllText((Join-Path $kit $file)))}
+  }
+  Confirm-Build84 $fixture $next $settings
+  $hasCodex=[IO.Directory]::Exists((Join-Path $fixture 'ui/codex'))
+  $hasShared=[IO.Directory]::Exists((Join-Path $fixture 'ui/claude'))
+  Expect84 ($hasCodex -eq [bool]($mask -band 1) -and $hasShared -eq [bool]($mask -band 6)) "UI selection for platform set $mask"
+  if($mask -eq 4){
+   [IO.File]::Delete((Join-Path $fixture 'engine/Antigravity.ps1'))
+   Reject84 {Confirm-Build84 $fixture $next $settings} 'require Google support before updating or reverting with agx enabled'
+   $settings.terminalOnly=$true
+   Expect84 ((Test-Included84 $settings 'engine/Antigravity.ps1') -and !(Test-Included84 $settings 'ui/claude/app.js')) 'Google terminal layout'
+  }
+ }
+ [IO.File]::WriteAllBytes($cfg,$cfgSaved)
  $hashes=@{}
  foreach($f in Get-InstalledFiles84 $kit){$hashes[$f]=Get-FileDigest84 (Join-Path $kit $f)}
  Put84 (Join-Path $kit 'files.json') (ConvertTo-Json $hashes)

@@ -23,7 +23,7 @@
   throw 'Codex 本機服務未回應。'
  }
  try{
-  $params834=@{clientInfo=@{name='pixel_board';title='Pixel Manager';version='8.4.0'}}
+  $params834=@{clientInfo=@{name='pixel_board';title='Pixel Manager';version='8.4.1'}}
   if($Operation -ne 'catalog'){$params834.capabilities=@{experimentalApi=$true}}
   $init=Call-Server81 1 'initialize' $params834
   Write-Input81 $pr '{"method":"initialized"}'
@@ -78,7 +78,45 @@
   $pr.Dispose()
  }
 }
+function ConvertFrom-AgyModels841([string]$Text){
+ # "agy models" lists model slugs followed by display names. Infer an effort choice
+ # only from explicitly listed variants in the same model family.
+ $families=@{}
+ $slugs=@()
+ foreach($line in (($Text -replace '\x1b\[[0-9;]*m','') -split '\r?\n')){
+  if($line -cnotmatch '^\s*([a-z0-9][a-z0-9._/-]{0,110})\s{2,}\S' -or $Matches[1] -in 'model','name','slug','id'){continue}
+  $slug=$Matches[1]
+  if($slugs -contains $slug){continue}
+  $slugs+=$slug
+  if($slug -match '^(.+)-(low|medium|high|xhigh|max)$'){
+   $family=$Matches[1];$level=$Matches[2]
+   $families[$family]=@($families[$family] | Where-Object {$_})+@($level)
+  }
+ }
+ foreach($slug in $slugs){
+  $family=$slug -replace '-(low|medium|high|xhigh|max)$',''
+  $levels=@('low','medium','high','xhigh','max'|Where-Object {$_ -in $families[$family]})
+  [pscustomobject]@{model=$slug;efforts=$levels}
+ }
+}
+function Get-AgyCatalog841 {
+ $probe=Start-Process81 $cli @('models') $work
+ try{
+  $probe.StandardInput.Close()
+  $out=$probe.StandardOutput.ReadToEndAsync()
+  $err=$probe.StandardError.ReadToEndAsync()
+  if(!$probe.WaitForExit(4500) -or !$out.Wait(400) -or !$err.Wait(400)){throw 'agy models 未在時限內回應。'}
+  if($probe.ExitCode -ne 0){throw '無法取得 Antigravity 模型清單，請先開啟 agy 登入。'}
+  $models=@(ConvertFrom-AgyModels841 $out.Result)
+  if(!$models.Count){throw '未能辨識 agy models 清單，請使用 CLI 的 /model。'}
+  return $models
+ }finally{
+  try{if(!$probe.HasExited){$probe.Kill()}}catch{}
+  $probe.Dispose()
+ }
+}
 function Get-Catalog81{
+ if($vendor -eq 'antigravity'){return Get-AgyCatalog841}
  if($vendor -eq 'claude'){
   foreach($name in 'sonnet','opus','haiku'){[pscustomobject]@{model=$name;efforts=@('low','medium','high','xhigh','max')}}
  }else{Invoke-Server81 'catalog' $null}
@@ -91,6 +129,14 @@ function Assert-Chat81($T){
 }
 function Open-Chat81($T){
  Assert-Chat81 $T
+ if($vendor -eq 'antigravity'){
+  # Start-Process joins argv verbatim on Windows PowerShell 5.1. Quote each argument,
+  # especially the session-only settings JSON, using the same encoder as the workers.
+  $argv=@(Get-AgyRestricted841 'read' $null $null $false)+@('--conversation',$T.thread)
+  $quoted=(@($argv | ForEach-Object {Format-Arg81 $_}) -join ' ')
+  Start-Process -FilePath $cli -ArgumentList $quoted -WorkingDirectory $T.cwd -ErrorAction Stop
+  return @{message='已要求在新終端唯讀開啟 Antigravity 原對話，請勿與經理同時續談。'}
+ }
  if($vendor -eq 'codex'){Start-Process -FilePath "codex://threads/$($T.thread)" -ErrorAction Stop}
  else{
   $check=Start-Process81 $cli @('--help') $T.cwd
@@ -152,6 +198,7 @@ function Initialize-Desktop834 {
  if(!$b.PSObject.Properties['desktopMode834']){
   Add-Member -InputObject $b -NotePropertyName desktopMode834 -NotePropertyValue 'batch'
  }elseif($b.desktopMode834 -cnotin 'manual','each','batch'){$b.desktopMode834='manual'}
+ if($vendor -eq 'antigravity'){$b.desktopMode834='manual'}
  $script:openNext834=0L
  $script:openNotice834=$null
  $script:openProbe834=$null
@@ -184,6 +231,7 @@ function Get-DesktopLabel834($Card){
  }
 }
 function Set-DesktopMode834($R){
+ if($vendor -eq 'antigravity' -and $R.value -ne 'manual'){throw 'Antigravity 只提供手動終端續談。'}
  if($R.value -isnot [string] -or $R.value -cnotin 'manual','each','batch'){throw '無效的對話開啟方式。'}
  $b.desktopMode834=$R.value
  if($R.value -eq 'manual'){
@@ -273,6 +321,7 @@ function Read-DesktopCli834{
  if($card -and $card.desktop834.state -eq 'sending'){Complete-Desktop834 $card $ok}
 }
 function Update-Desktop834{
+ if($vendor -eq 'antigravity'){return}
  if($openProbe834){Read-DesktopCli834;return}
  if($purgePreview834){
   if($purgePreview834.expires -gt (Get-Time81)){return}
@@ -359,6 +408,7 @@ function Get-Inputs834($Card){
  [pscustomobject]@{ticket=$Card;folder=$folder;files=$take;kept=$keep}
 }
 function Test-BoardDelete834($Card,[string]$Kind){
+ if($vendor -eq 'antigravity'){return $false}
  if(!$Card -or $Card.legacy -or $Card.id -cnotmatch '^T[0-9]{2,10}\z' -or $Card.ref -cnotmatch '^[a-f0-9]{32}\z' -or $Card.thread -isnot [string] -or !(Test-Id81 $Card.thread)){return $false}
  if($Card.cleared834 -and $Card.cleared834 -cne "$Kind/$($Card.ref)/$($Card.thread)"){return $false}
  if($Card.desktop834.state -eq 'sending' -or $Card.state -notin 'done','cancelled','ask' -or $Card.audit -eq 'running' -or $Card.reply -or $jobs.ContainsKey($Card.id)){return $false}

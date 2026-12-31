@@ -15,12 +15,13 @@ function Get-Layout84 {
  $config=Join-Path $pmData84 'config.json'
  Assert-Ordinary84 $config
  $s=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($config))
- if(!($s.codex -or $s.claude)){throw '無法辨識原本的安裝平台。'}
+ if(!($s.codex -or $s.claude -or $s.antigravity)){throw '無法辨識原本的安裝平台。'}
  return $s
 }
 function Test-Included84($Settings,[string]$Key){
  if($Settings.terminalOnly -and ($Key -match '^ui/|^engine/webview/|^engine/(Web|Terminal|View|Window|NativeConsole|ConsoleHost|ConsoleIO|VersionProbe)\.ps1$')){return $false}
- if($Key -match '^ui/(codex|claude)/' -and !$Settings.($Matches[1])){return $false}
+ if($Key -match '^ui/codex/'){return [bool]$Settings.codex}
+ if($Key -match '^ui/claude/'){return ($Settings.claude -or $Settings.antigravity)}
  return $true
 }
 function Assert-Entry84([string]$Key){
@@ -47,10 +48,11 @@ function Get-TreeDigest84($Folder){
 function Confirm-Build84($Folder,$Version,$Settings){
  if((Get-Build84 $Folder) -cne $Version){throw '模組版本與正式發行版本不一致。'}
  $needs=@('PixelManager81.psm1','engine/Office.ps1','engine/Store.ps1','engine/Mcp.ps1','engine/Board.ps1','engine/UpdateCore.ps1','engine/UpdateInstall.ps1','engine/UpdateAgent.ps1','engine/UpdateBoard.ps1')
+ if($Settings.antigravity){$needs+='engine/Antigravity.ps1'}
  if(!$Settings.terminalOnly){
   $needs+='engine/Window.ps1'
   foreach($platform in 'codex','claude'){
-   if($Settings.$platform){foreach($leaf in 'app.css','index.html','app.js','bridge.js'){$needs+="ui/$platform/$leaf"}}
+   if(Test-Included84 $Settings "ui/$platform/"){foreach($leaf in 'app.css','index.html','app.js','bridge.js'){$needs+="ui/$platform/$leaf"}}
    elseif([IO.Directory]::Exists((Join-Path $Folder "ui/$platform"))){throw '備份的平台與現有設定不符。'}
   }
  }elseif([IO.Directory]::Exists((Join-Path $Folder 'ui'))){throw '備份的安裝模式不符。'}

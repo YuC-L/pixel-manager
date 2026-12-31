@@ -1,5 +1,5 @@
 ﻿#requires -Version 5.1
-[CmdletBinding()]param([Parameter(Mandatory)][ValidateSet('codex','claude')][string]$Vendor,[switch]$Probe)
+[CmdletBinding()]param([Parameter(Mandatory)][ValidateSet('codex','claude','antigravity')][string]$Vendor,[switch]$Probe)
 # Dedicated Windows PowerShell STA. All WebView2 calls stay on this UI thread.
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
@@ -7,9 +7,11 @@ $utf=[Text.UTF8Encoding]::new($false)
 $writer=[IO.StreamWriter]::new([Console]::OpenStandardOutput(),$utf,8192,$false)
 $writer.AutoFlush=$true
 $reader=[IO.StreamReader]::new([Console]::OpenStandardInput(),$utf,$false,8192,$false)
-$appName=if($Vendor -eq 'claude'){'Claude Code'}else{'Codex'}
+$uiVendor=if($Vendor -eq 'antigravity'){'claude'}else{$Vendor}
+$appName=if($Vendor -eq 'antigravity'){'Antigravity CLI'}elseif($Vendor -eq 'claude'){'Claude Code'}else{'Codex'}
 $url='https://pixel-manager813.invalid/index.html' 
-$localUi=Join-Path (Split-Path $PSScriptRoot -Parent) "ui\$Vendor"
+if($Vendor -eq 'antigravity'){$url+='?platform=agy'}
+$localUi=Join-Path (Split-Path $PSScriptRoot -Parent) "ui\$uiVendor"
 $state=@{url=$url;probeCount=0;allow=$true;ready=$false;mini=$false;close=$false;ok=$false;bad='';at=[DateTime]::UtcNow;input=$null;writing=$null;outbox=[Collections.Generic.Queue[string]]::new()}
 function Set-ViewError813($Step,$Reason){
  if(!$state.bad){
@@ -127,7 +129,7 @@ function Update-View813{
   $state.input=$reader.ReadLineAsync()
   if($line -ceq '@chat'){
    if($state.mini){Set-Mini813 $false}
-   $state.url=$url+'?mode=chat';$state.ready=$false;$state.at=[DateTime]::UtcNow
+   $state.url=$url+$(if($Vendor -eq 'antigravity'){'&mode=chat'}else{'?mode=chat'});$state.ready=$false;$state.at=[DateTime]::UtcNow
    $state.allow=$true;$state.outbox.Clear()
    $web.CoreWebView2.Navigate($state.url)
   }elseif($web.CoreWebView2 -and $web.CoreWebView2.Source -ceq $state.url -and $line.StartsWith('{')){
@@ -154,7 +156,7 @@ try{
  $phase='form'
  [Windows.Forms.Application]::EnableVisualStyles()
  $form=[Windows.Forms.Form]::new()
- $form.Text="Pixel Manager 8.4.0   /   $appName"
+ $form.Text="Pixel Manager 8.4.1   /   $appName"
  $form.StartPosition='CenterScreen'
  $form.MinimumSize=[Drawing.Size]::new(880,550)
  $form.Size=[Drawing.Size]::new(1390,850)
@@ -162,7 +164,7 @@ try{
  $form.BackColor=[Drawing.Color]::FromArgb(13,18,27)
  $web=[Microsoft.Web.WebView2.WinForms.WebView2]::new()
  $props=[Microsoft.Web.WebView2.WinForms.CoreWebView2CreationProperties]::new()
- $props.UserDataFolder=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) ('PixelManager81\WebView813'+$(if($Vendor -eq 'claude'){'-Claude'}else{''}))
+ $props.UserDataFolder=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) ('PixelManager81\WebView813'+$(if($Vendor -eq 'claude'){'-Claude'}elseif($Vendor -eq 'antigravity'){'-Antigravity'}else{''}))
  $web.CreationProperties=$props
  $web.TabStop=$true
  $web.Dock='Fill'

@@ -1,6 +1,6 @@
 ﻿# Loopback only. Explicit asset allowlist. Terminal byte exchange only for the locally configured CLI in opt-in mode.
 function Open-Local81{
- $script:assetDir=Join-Path (Split-Path $engine -Parent) "ui/$vendor"
+ $script:assetDir=Join-Path (Split-Path $engine -Parent) "ui/$uiVendor"
  $script:server=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
  $server.Start(16)
  $script:authority='127.0.0.1:'+$server.LocalEndpoint.Port
@@ -8,6 +8,7 @@ function Open-Local81{
  $script:secret=(New-Id81)+(New-Id81)
  $script:clients=@()
  $script:url=if($WebTerminal){$origin+'/#term-'+$secret}else{$origin+'/#'+$secret}
+ if($vendor -eq 'antigravity'){$script:url=$script:url.Replace('/#','/#agy-')}
  $script:seenBrowser=$false;$script:lastSeen=Get-Time81
 }
 function Send-Http81($Stream,$Code,$Type,[byte[]]$Body){

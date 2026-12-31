@@ -1,28 +1,74 @@
-﻿# Pixel Manager 8.4.0 Windows x64 完整安裝版
+﻿# Pixel Manager 8.4.1 Windows x64 完整安裝版
 
-## 8.4.0 快速上手
+## 8.4.1 快速上手
 
-[辦公室預覽圖](PixelManager-8.4.0-Preview.png) · [53 秒動畫示範](PixelManager-8.4.0-Motion.mp4) · [圖文手冊](PixelManager-8.4.0-Guide.html)
+[辦公室預覽圖](PixelManager-8.4.1-Preview.png) · [53 秒動畫示範](PixelManager-8.4.1-Motion.mp4) · [圖文手冊](PixelManager-8.4.1-Guide.html)
 
-**8.4.0 新功能**　Codex 與 Claude 共用 GitHub 更新中心。在右側按 **Tab → 9**。啟動時自動查詢公開正式版，免 GitHub Token，每 24 小時最多自動檢查一次。
+**8.4.1 新功能**　新增 Google Antigravity CLI。三個平台的圖形終端都能用右鍵複製或貼上文字。`-Paths` 改成逐行顯示。Claude 可在啟動時選擇舊對話或切換終端顯示方式。右側第一層快捷鍵不變。
 
 左欄模型旁會顯示經理回報的推理強度，縮窄視窗時會自動換行。將滑鼠停在標籤上，可查看數值來源。
 
-左欄有常駐捲軸。右側按 **Tab → 7** 選擇原對話的開啟方式，預設整批完成後依序開啟。按 **Tab → K** 可從經典看板預覽並清理單一工單的對話、卡片與派工文件。只想釐清問題，可在左側說「只問經理，不派工」。
+左欄有常駐捲軸。Codex 與 Claude 可在右側按 **Tab → 7** 選擇原對話的開啟方式，預設整批完成後依序開啟。按 **Tab → K** 可從經典看板預覽並清理單一工單的對話、卡片與派工文件。只想釐清問題，可在左側說「只問經理，不派工」。
 
-**同版備份管理。** 已安裝 8.3.4 的電腦也能直接使用。等工單完成，以 `/exit` 離開經理。將 ZIP 解壓縮到新資料夾，執行 `.\Install.ps1`，確認標題含「GitHub 自動更新（免 Token）」，沿用原平台和專案上層。安裝後重開 PowerShell。
+**同版備份管理。** 安裝選項 4、5 只處理可核對的 8.4.1 手動備份，保留其他版本與自動回復點。若要預覽 8.4.0 的手動備份，可使用 `.\Remove-Older\Review-PixelBackups834.ps1 -Version84`。
 
-**想保留一份可以回復的備份，請選 4。** 選 5 會把最新一組也列入刪除清單。兩種方式都會先列出路徑、組數和容量，等你確認才刪除。想先試用，在選單直接按 `Enter` 就能保留全部備份。舊版移除與清理仍使用選項 2、3。
+**想保留最新一組同版備份，請選 4。** 選 5 會把最新一組也列入刪除清單。兩種方式都會先列出路徑、組數和容量，等你確認才刪除。想先試用，在選單直接按 `Enter` 就能保留全部備份。舊版移除與清理仍使用選項 2、3。
 
-**新同事努努。** 圖形版的 3D、Q 版和像素辦公室都會看到藍色吸塵器。點牠就能跟拍，按「回到正面全景」返回。派工和交接時牠會讓道。特寫正面會保留單人構圖。清掃只有動畫效果，不會清理檔案、建立工單、呼叫模型或消耗額度。第一層沿用原本快捷鍵。
+**努努的巡掃。** 圖形版的 3D、Q 版和像素辦公室都會看到藍色吸塵器。點牠就能跟拍，按「回到正面全景」返回。派工和交接時牠會讓道。特寫正面會保留單人構圖。清掃只有動畫效果，不會清理檔案、建立工單、呼叫模型或消耗額度。第一層沿用原本快捷鍵。
+
+### Google Antigravity CLI
+
+**先安裝 Google CLI。** 請依 [Google 官方安裝說明](https://antigravity.google/docs/getting-started/?tab=cli) 準備核准的 `agy.exe`。在同一個 Windows 帳戶執行 `agy.exe --version`，再執行 `agy.exe` 完成登入，確認能開啟 `/help`，以 `/exit` 返回 PowerShell。Pixel Manager 不會代裝或更新 Google CLI。
+
+**新增平台要用完整包。** 自動更新會保留原有平台。從 8.4.0、8.4.0 Fix 1 或僅啟用其他平台的 8.4.1 加裝 Antigravity，請先等工單及交接完成，以 `/exit` 關閉所有經理。將 `PixelManager-8.4.1-Full.zip` 解壓到空白資料夾，在根目錄執行 `.\Install.ps1 -Cleanup Keep`。
+
+**平台選單。** 1 Codex、2 Claude、3 Codex 與 Claude、4 Antigravity、5 Codex 與 Antigravity、6 Claude 與 Antigravity、7 全部。選擇包含所有要保留平台的組合，沿用原專案上層。未選取的平台指令會停用，既有工作資料仍保留。
+
+**指定 CLI 位置。** 若找不到 `agy.exe`，可用 `-AntigravityPath` 指定已核准的本機完整路徑。例如只裝 Antigravity 可執行 `.\Install.ps1 -Edition Antigravity -Root 'D:\Projects' -AntigravityPath "$env:LOCALAPPDATA\agy\bin\agy.exe" -Cleanup Keep`。請換成實際位置。
+
+**檢查後啟動。** 重開同一版 PowerShell，執行 `agx -Manager -Paths`，核對 `Platform` 是 `antigravity`，`Manager` 指向 `manager`，`Tasks` 指向 `manager-task\Antigravity`。再執行 `agx -Manager -Check`，成功後執行 `agx -Manager`。啟動檢查不會驗證模型帳號。
+
+**續談。** 先退出舊經理，再執行 `agx -Manager -Resume`。請使用原生經理，不與 `-Web`、`-Check`、`-Paths` 或更新指令合用。這會以 `--continue` 續接同一工作目錄最近一筆對話。若要自己挑選，執行 `agx -Manager` 並在左欄輸入 `/resume`。找不到原對話時先核對工作目錄。`-FullScreen` 和 `-Scrollback` 僅適用於 Claude。
+
+**確認派工工具。** 啟動經理時，Pixel Manager 使用 `--no-server`，以 `--add-dir` 加入本機暫存工作區，將經理的 MCP 定義置於其中的 `.agents\mcp_config.json`，不覆寫原專案或全域 MCP 設定。請在原生經理輸入 `/mcp`，核對名稱為 `pixel` 接 12 碼識別字的本機服務及來源。僅允許已確認的 Pixel Manager 工具。若沒有列出，先停止派工，核對 Google CLI 版本、工作區及權限提示。
+
+**派工與交接。** Antigravity 可以建立獨立唯讀工單，要求修改的工單會被拒絕。派工指示限檢視及搜尋，仍請核對 CLI 權限，不要授權額外的命令或修改。收到卡片問題時選卡按 `R`，若經理閒置，請在左欄說「讀取看板」。圖形版交接時，新舊經理各用自己的臨時 MCP 設定。交接前先確認經理閒置，並在預覽補上未收錄的背景。
+
+**續接工單原對話。** 等工單結束，在右欄選卡後按 `O` 或「終端續談」，以另一個終端開啟原對話。看板會以 `agy --conversation ID` 指定原對話，並附帶唯讀設定。請勿和經理同時續接同一張工單。Antigravity 不會自動開啟工單，亦不支援透過看板刪除 Google 原對話。
+
+[Google CLI 指令與按鍵](https://antigravity.google/docs/cli/reference/) · [管理本機對話](https://antigravity.google/docs/cli/conversations/) · [工作區 MCP 設定](https://antigravity.google/docs/mcp/?tab=cli)
+
+### 左欄複製貼上、路徑與 Claude 續談
+
+**右鍵與按鈕。** 在獨立桌面視窗或 `-WebTerminal` 的左欄反白文字，按右鍵會複製並清除反白。沒有反白時，右鍵會貼上純文字。也可用左欄標題列的「複製」「貼上」。貼上不會自動按 Enter，請先核對內容。
+
+**鍵盤。** 反白後按 `Ctrl+C` 或 `Ctrl+Shift+C` 複製，亦支援 `Ctrl+Insert`。沒有反白時，`Ctrl+C` 仍交給 CLI 處理中斷。按 `Ctrl+V`、`Ctrl+Shift+V` 或 `Shift+Insert` 貼上。若瀏覽器拒絕剪貼簿存取，可按標題列「貼上」，在手動文字框貼入內容並按「帶入終端」。若終端未啟用多行貼上，會先詢問是否將換行改成空格。含終端控制字元或超過 120,000 位元組的文字會被攔下。請移除控制字元或分段貼上。
+
+**滑鼠交給 CLI 時。** 若按下滑鼠會操作 CLI 選單，可按住 `Shift` 拖曳選字，再用 `Shift+右鍵` 複製。有需要時先取消反白，再用 `Shift+右鍵` 貼上。內嵌終端的剪貼簿權限、滑鼠及系統快捷鍵可能與 Windows Terminal 不同。`-Classic` 和 `-Tab` 依 Windows Terminal 設定操作。`-Web` 是一般網頁對話框。
+
+**核對工作目錄。** 執行 `cx -Manager -Paths`、`ccx -Manager -Paths` 或 `agx -Manager -Paths`，逐行查看 `Platform`、`Config`、`Root`、`Manager` 和 `Tasks`。若 PowerShell 自訂格式仍會截字，可接上 `| Format-List *`。安裝時按 Enter 優先沿用之前儲存的專案上層，與解壓位置無關。若目標是 `D:\Projects\manager`，請在安裝提示輸入完整的 `D:\Projects`，不要加上 `manager`。
+
+**找回左欄 Claude 經理對話。** 確認沒有進行中的工作或交接，以 `/exit` 離開後執行 `ccx -Manager -Resume`。在 Claude 原生續談選單選取同一部電腦、同一使用者、同一工作目錄的對話。若畫面提示可用 `Ctrl+A`，可切換本機專案範圍。只有第一次啟動的經理收到 `--resume`，交接時的新經理仍會開始新對話。
+
+**若找不到舊對話。** 先比對 `Manager` 路徑。若原本的 `D:\Projects\manager` 仍在，可用 `ccx -Manager -Root "D:\Projects" -Resume` 暫時切回。指定不同根目錄會切換看板，選擇其他目錄的對話不會自動切換或合併看板。續談不會搬移工單，也無法保證 Claude 桌面 App 專屬的對話會出現在 CLI。
+
+**Claude 標頭重複時。** 預設沿用 Claude 的顯示偏好。退出後試用 `ccx -Manager -FullScreen`，也可用 `ccx -Manager -Resume -FullScreen` 同時選舊對話。全螢幕只影響這次的左欄，右側看板仍在。滑軌若變暗，請用 `Page Up`、`Page Down` 或 Claude 的捲動操作。若偏好行內捲動，退出後改用 `ccx -Manager -Scrollback`。
+
+**Claude 參數適用範圍。** `ccx -Manager -Resume` 需要原生 Claude Code。終端雙欄可用 `ccx -Manager -Tab -Resume` 或 `ccx -Manager -Classic -Native -Resume`。`-FullScreen` 與 `-Scrollback` 二選一，僅適用於 Claude 桌面視窗與 `-WebTerminal`。這三個選項都不適用於 `-Web`，也不能和 `-Paths`、`-Check` 或更新指令合用。
+
+**快速驗收。** 在空白輸入列試貼「測試 123」，確認只出現一次且沒有送出。反白這段文字再按右鍵，用記事本核對。接著試鍵盤和標題列按鈕。清掉測試文字，Claude 可分別開啟 `/model` 和 `/effort`，每次按 Esc 收起，檢查標頭是否重複。若有舊對話，再用 `-Resume` 核對清單。
 
 ### GitHub 自動更新
 
-**第一次安裝免 Token 版。** 從 8.3.4 或先前同為 8.4.0 的安裝包升級，請先等工作和交接完成，在各經理輸入 `/exit`。把本版完整 ZIP 解壓至新的空白資料夾，在根目錄執行 `.\Install.ps1`。確認標題含「GitHub 自動更新（免 Token）」，選原平台及專案上層，清理選單按 Enter 保留所有備份。完成後重開同一版 PowerShell。兩種 8.4.0 版號相同，舊版不會主動提示同版更新。
+**從 8.4.0 或 8.4.0 Fix 1 升級。** 若已有免 Token 更新中心且沿用原平台，無須先移除或手動下載。新增 Antigravity 請改用完整安裝包。等工單和交接完成，保存輸入，關閉其他經理。在右欄依序按 **Tab → 9 → 檢查更新**。確認目標為 8.4.1 後選「立即更新」，保留啟動用的 PowerShell 直到安裝完成。若想從指令列安裝，先以 `/exit` 關閉全部經理，再單獨執行 `cx -Update` 或 `ccx -Update`，核對版本後輸入 Y。
 
-**立即確認。** 在 PowerShell 執行 `cx -CheckUpdate` 或 `ccx -CheckUpdate`。啟動 `cx -Manager` 或 `ccx -Manager`，在右側按 **Tab → 9**。圖形版會顯示「公開正式版」，可直接按「檢查更新」。Windows Terminal 雙欄選 1 再按 Enter，待背景檢查完成後重新進入面板。第一層快捷鍵不變。
+**全新安裝或手動升級。** 若舊版沒有更新中心、仍要求 GitHub 憑證或無法自動套用，先停妥工作並以 `/exit` 關閉所有經理。從正式版 Assets 下載 `PixelManager-8.4.1-Full.zip`，完整解壓至空白資料夾，進入根目錄執行 `.\Install.ps1 -Cleanup Keep` 保留備份。依上方平台選單選好要保留的組合。升級時沿用原專案上層。
 
-**連線與隱私。** 兩平台使用同一份模組與更新偏好。更新器只查詢 `YuC-L/pixel-manager` 的公開 GitHub Releases 和選定附件，不要求 GitHub 帳號或 Token，不讀取舊憑證，不上傳專案、工單或對話。更新查詢使用 HTTPS，下載轉址只允許指定 GitHub 附件主機。CLI 登入與模型服務仍使用各平台自己的帳號。
+**升級後檢查。** 重開同一版 PowerShell，執行 `Get-Module PixelManager81 -ListAvailable` 確認版本為 8.4.1。依平台分別執行 `cx -Manager -Paths`、`cx -Manager -Check` 或將 `cx` 換成 `ccx` 或 `agx`。通過後以 `cx -Manager`、`ccx -Manager` 或 `agx -Manager` 啟動。更新保留原路徑，若路徑不符，請按上面的工作目錄說明核對。
+
+**立即確認。** 在 PowerShell 執行 `cx -CheckUpdate`、`ccx -CheckUpdate` 或 `agx -CheckUpdate`。啟動 `cx -Manager`、`ccx -Manager` 或 `agx -Manager`，在右側按 **Tab → 9**。圖形版會顯示「公開正式版」，可直接按「檢查更新」。Windows Terminal 雙欄選 1 再按 Enter，待背景檢查完成後重新進入面板。第一層快捷鍵不變。
+
+**連線與隱私。** 各平台使用同一份模組與更新偏好。更新器只查詢 `YuC-L/pixel-manager` 的公開 GitHub Releases 和選定附件，不要求 GitHub 帳號或 Token，不讀取舊憑證，不上傳專案、工單或對話。更新查詢使用 HTTPS，下載轉址只允許指定 GitHub 附件主機。CLI 登入與模型服務仍使用各平台自己的帳號。
 
 - 若倉庫已公開但還沒發版，會顯示「儲存庫尚未發布正式版」。若已安裝最新版本，可讀取發行說明，不會顯示「立即更新」。
 - 倉庫改為私人、網路中斷或匿名請求受限時，畫面會提示無法查詢。原有工作仍可使用。若遇到 403 或 429，請稍後再試。公司網路限制請交由 IT 確認。
@@ -35,27 +81,27 @@
 | 更新日誌 | 顯示目前版號、GitHub 版號、最近檢查時間及發行說明。以純文字顯示，最多 3,500 字元。 |
 | 延後更新 | 「結束後更新」只排定本次工作階段，可取消。請先結束其他經理，完成工單及交接後以 `/exit` 離開。若結束時仍有工作或程序占用，這次不安裝。「稍後提醒」會隱藏新版提示 24 小時。 |
 | 自動備份 | 正式切換前保留目前模組，成功後保留上一份可回復的自動備份。沒有更新就不產生重複備份。手動安裝的備份由原有清理工具管理。 |
-| 版本回復 | 新程式切換後若檔案或模組驗證失敗，立即嘗試還原原目錄。成功更新後也可以離線按「回復版本」。第一次手動安裝 8.4.0 後尚無自動備份。 |
+| 版本回復 | 新程式切換後若檔案或模組驗證失敗，立即嘗試還原原目錄。成功更新後也可以離線按「回復版本」。第一次手動安裝 8.4.1 後尚無自動備份。 |
 | 離線模式 | 斷線或 GitHub 暫時不可用時，更新器不阻擋原有介面。模型服務仍需各自的網路與登入。「暫停」僅停用背景檢查，手動檢查仍會連線。 |
 | 設定保留 | 自動更新只切換已安裝的程式檔，沿用平台、工作目錄、主題及純終端選項。設定、對話、工單、專案與 CLI 登入資料留在原處。 |
 
 **PowerShell 指令**
 
-下列指令單獨執行，Claude 可將 `cx` 換成 `ccx`。更新及回復前請先正常關閉所有 Pixel Manager 視窗，完成後重開 PowerShell。請在公司允許的電腦上使用。
+下列指令單獨執行，Claude 請將 `cx` 換成 `ccx`，Antigravity 請換成 `agx`。更新及回復前請先正常關閉所有 Pixel Manager 視窗，完成後重開 PowerShell。請在公司允許的電腦上使用。
 
 | 指令 | 用途 |
 |---|---|
 | `cx -CheckUpdate` | 立即檢查及顯示更新日誌，不安裝 |
 | `cx -Update` | 檢查並顯示版本，輸入 Y 才下載更新 |
 | `cx -Rollback` | 顯示上一份自動備份，輸入 Y 才回復 |
-| `cx -ForgetUpdateAccess` | 選用。只移除這個 Windows 使用者舊有的本機更新授權檔，兩平台共用。保留更新偏好與檢查紀錄，不會撤銷遠端 Token |
+| `cx -ForgetUpdateAccess` | 選用。只移除這個 Windows 使用者舊有的本機更新授權檔，各平台共用。保留更新偏好與檢查紀錄，不會撤銷遠端 Token |
 
 
 **發布與驗收**
 
-1. 執行 `.\tests\Test-Updates.ps1`、`.\tests\Test-PublicHttp.ps1` 和 `.\tests\Test-Effort.ps1`。三組測試使用暫存資料或模擬回應，不連線 GitHub，不派工。詳見 [發行與驗收表](PixelManager-8.4.0-Release-Checklist.html)。
-2. 從已核對的提交執行 `.\tools\Build-Release.ps1`，把 `PixelManager-8.4.0-Full.zip` 附到 [正式 Release](https://github.com/YuC-L/pixel-manager/releases) 的 `v8.4.0` 標籤。公開附件須保留正確檔名及 GitHub 提供的 SHA-256，程式根目錄須有 `files.json`。GitHub 的 Source code 壓縮檔不適用。
-3. 使用未登入的瀏覽器驗證下載，並用兩個平台分別手動檢查。同版能讀發行說明。只有版號更高的正式 Release 才提供更新。合併 PR、建立標籤、草稿或預覽版都不會觸發安裝。
+1. 執行 `.\tests\Test-Updates.ps1`、`.\tests\Test-PublicHttp.ps1` 、`.\tests\Test-Effort.ps1` 和 `.\tests\Test-Antigravity.ps1`。四組測試使用暫存資料或模擬回應，不連線 GitHub，不派工。詳見 [發行與驗收表](PixelManager-8.4.1-Release-Checklist.html)。
+2. 從已核對的提交執行 `.\tools\Build-Release.ps1`，把 `PixelManager-8.4.1-Full.zip` 附到 [正式 Release](https://github.com/YuC-L/pixel-manager/releases) 的 `v8.4.1` 標籤。公開附件須保留正確檔名及 GitHub 提供的 SHA-256，程式根目錄須有 `files.json`。GitHub 的 Source code 壓縮檔不適用。
+3. 使用未登入的瀏覽器驗證下載，並用各平台分別手動檢查。同版能讀發行說明。只有版號更高的正式 Release 才提供更新。合併 PR、建立標籤、草稿或預覽版都不會觸發安裝。
 4. 下載前會重查正式版。核對 SHA-256、逐檔校驗、模組識別碼、版號及語法後才切換。切換期間請勿關閉啟動用的 PowerShell。若斷電或程序遭強制結束，請保留備份與暫存目錄，核對現況後再修復。
 
 [GitHub 正式版查詢](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) · [下載 Release 附件](https://docs.github.com/en/rest/releases/assets#get-a-release-asset)
@@ -83,7 +129,7 @@
 
 - **工作優先**　派工、送審或交接時，努努會先估算自己與送件路線、移動座椅的距離。如果擋路，牠會繞過家具移到安全處，讓角色動身。若位置安全，牠會原地等候。送件人坐好後，牠會接回中斷的巡掃路線。
 - **暫停和續播**　收合辦公室或讓看板進入背景時，路線會暫停。若系統偏好減少動態效果，初次進入請按右上角的播放鍵。允許本機儲存時，同一個視窗來源會記住這次播放選擇，再按暫停可取消。瀏覽器連接埠或使用者資料夾改變時，可能要再按一次。
-- **免安裝試看**　用瀏覽器開啟 `PixelManager-8.4.0-Office.html`，選 3D、Q 版或像素，再點「派工」「送審」「雙階段交接」或「送回執」。只播放動畫，不會連線、呼叫模型或更動工單。
+- **免安裝試看**　用瀏覽器開啟 `PixelManager-8.4.1-Office.html`，選 3D、Q 版或像素，再點「派工」「送審」「雙階段交接」或「送回執」。只播放動畫，不會連線、呼叫模型或更動工單。
 
 ### 跟隨電腦時間的窗景
 
@@ -100,13 +146,13 @@
 
 隨附的 53 秒影片在開頭示範 3D 白天派工，第 15 秒示範 Q 版黃昏核對清單，第 30 秒示範像素夜晚送回執，最後 5 秒比較四種窗景。影片的段落切換用於展示不同畫風，實際工作時不會自動切換畫風。
 
-**免安裝的角色相簿。** 解壓縮後開啟 `PixelManager-8.4.0-Portraits.html`。四位同事各有三種畫風的正面和側面特寫，合計 24 張。點圖下載透明背景 PNG。這份相簿已完成渲染，不需要顯示卡支援 WebGL。
+**免安裝的角色相簿。** 解壓縮後開啟 `PixelManager-8.4.1-Portraits.html`。四位同事各有三種畫風的正面和側面特寫，合計 24 張。點圖下載透明背景 PNG。這份相簿已完成渲染，不需要顯示卡支援 WebGL。
 
 **角色特寫。** 點人名便能看到一個人的上半身、手邊用品與桌面。三種畫風的鏡頭都往後移。3D 與 Q 版的眼睛沿著臉部弧度繪製，眨眼時反光也跟著收起。從小波的側面看低頭打字，或轉到丁丁身旁看拿電話和清單的動作，最容易看出改變。
 
-**交接前，舊經理會留在原視窗。** 新經理先複述，舊經理核對，有疑問就往返補充。雙方都確認、接手端也回應後，才會關閉原經理的終端。Codex 可交給新 Codex 對話，Claude Code 可交給新 Claude 對話。
+**交接前，舊經理會留在原視窗。** 新經理先複述，舊經理核對，有疑問就往返補充。雙方都確認、接手端也回應後，才會關閉原經理的終端。Codex、Claude Code 與 Antigravity 都在同一平台內交接。
 
-**免安裝試看。** 解壓縮後用電腦瀏覽器開啟 `PixelManager-8.4.0-Office.html`。先點角色姓名，再按住畫面往左或右拖曳約半個畫面，查看特寫如何轉到角色身後。點「特寫」回正。特寫中試播會保留所選角色。按「正面全景」即可從正面看到送件與回座的完整過程。下方的「派工」「送審」「雙階段交接」「送回執」僅限這個離線預覽，隨時可重新播放或結束，不會連線、讀取工單或啟動 CLI。影片 `PixelManager-8.4.0-Motion.mp4` 示範固定正面全景中的三次送件及四種窗景。
+**免安裝試看。** 解壓縮後用電腦瀏覽器開啟 `PixelManager-8.4.1-Office.html`。先點角色姓名，再按住畫面往左或右拖曳約半個畫面，查看特寫如何轉到角色身後。點「特寫」回正。特寫中試播會保留所選角色。按「正面全景」即可從正面看到送件與回座的完整過程。下方的「派工」「送審」「雙階段交接」「送回執」僅限這個離線預覽，隨時可重新播放或結束，不會連線、讀取工單或啟動 CLI。影片 `PixelManager-8.4.1-Motion.mp4` 示範固定正面全景中的三次送件及四種窗景。
 
 **如何保持正面全景**　按還原或「正面全景」。走動、避讓、交付和日夜變化都不需要轉動鏡頭。若以前啟用了「智慧鏡頭」，可在右側看板按 `Tab` 再按 `1`，關閉「自動跟隨工作狀態」，讓其他工作狀態也維持手動視角。預設為關閉。
 
@@ -114,7 +160,7 @@
 
 ### 儀表板怎麼看
 
-Codex 和 Claude 的圖形版使用相同的儀表板。原生終端保留在左側，模型、推理強度和四條用量指標放在左欄下方。右欄維持目前任務和歷史。經理工作目錄顯示在上方，按右下角的路徑可再確認經理、任務和專案資料夾。
+三個平台的圖形版使用相同的儀表板。Antigravity 未回報的用量會留空或顯示「—」，請在原生經理輸入 `/usage` 核對。原生終端保留在左側，模型、推理強度和四條用量指標放在左欄下方。右欄維持目前任務和歷史。經理工作目錄顯示在上方，按右下角的路徑可再確認經理、任務和專案資料夾。
 
 | 顯示 | 代表什麼 | 何時會變動 |
 |---|---|---|
@@ -147,7 +193,7 @@ Codex 和 Claude 的圖形版使用相同的儀表板。原生終端保留在左
 
 ## 雙階段交接怎麼操作
 
-**適用模式**　`cx -Manager` 和 `ccx -Manager` 的圖形視窗、`-WebTerminal`、`-Web`。兩個平台各自交接。`-Classic`、`-Tab`、`-Native` 和純終端安裝沒有雙經理視窗。只要使用圖形版，三種畫風都能顯示交接動畫。
+**適用模式**　`cx -Manager`、`ccx -Manager` 和 `agx -Manager` 的圖形視窗、`-WebTerminal`、`-Web`。各平台分開交接。`-Classic`、`-Tab`、`-Native` 和純終端安裝沒有雙經理視窗。只要使用圖形版，三種畫風都能顯示交接動畫。
 
 1. 等原經理回覆完。確認沒有尚未送出的輸入、工具核准或其他彈出選單。原生 CLI 未必提供完整的忙碌狀態。
 2. 點左下角「交接」，或將焦點移到右側按 `Tab` 再按 `J`。檢查摘錄、工單、Git 資訊和待答問題，視需要加上補充。預覽有效 10 分鐘。若資料有變動，先重新整理。
@@ -180,9 +226,9 @@ Codex 和 Claude 的圖形版使用相同的儀表板。原生終端保留在左
 
 ### 摘要範圍與資料保護
 
-- 收錄未結工單、問題、原對話 ID、最近完成的 4 張卡、團隊備註、最多 6 段經理對話，以及選填的下一步。只取可核對 ID 和工作目錄的原生對話文字，排除工具、隱藏推理和 Claude 側支對話。若紀錄未寫入、路徑不同或對話太長，可能只取得部分摘錄。
+- 收錄未結工單、問題、原對話 ID、最近完成的 4 張卡、團隊備註、最多 6 段經理對話，以及選填的下一步。只取可核對 ID 和工作目錄的原生對話文字，排除工具、隱藏推理和 Claude 側支對話。若紀錄未寫入、路徑不同或對話太長，可能只取得部分摘錄。Antigravity 不讀取 Claude 對話檔，原生經理的背景請依交接預覽補充。
 - 最多查 3 個工單範圍的 Git 工作區。每個範圍列最多 16 行分支及變更狀態、最近 4 個提交標題。沒有工單時查經理目錄。沒有 Git 或超時時在預覽中註明。程式不會提交、推送或把完整差異放進摘要。
-- `cx -Manager` 預設放在 `<專案上層>\manager-task\handoffs`，`ccx -Manager` 放在 `<專案上層>\manager-task\Claude\handoffs`。從一般工作目錄啟動時使用該看板資料區下的 `tasks\handoffs`。實際位置顯示於預覽與紀錄。
+- `cx -Manager` 預設放在 `<專案上層>\manager-task\handoffs`，`ccx -Manager` 放在 `<專案上層>\manager-task\Claude\handoffs`。`agx -Manager` 放在 `<專案上層>\manager-task\Antigravity\handoffs`。從一般工作目錄啟動時使用該看板資料區下的 `tasks\handoffs`。實際位置顯示於預覽與紀錄。
 - 摘要、雙方核對內容和最後結果保存在本機明文檔案。程式會遮蔽常見的金鑰樣式，無法辨認所有機密。送出交接前務必核對文字、路徑和提交標題。正式交接會讓所選平台的模型讀到這些內容。機密不應填入補充欄。
 - 交接保留原卡和執行者，不會讓已中斷的程序自行復活，也不會將原經理完整聊天紀錄、登入或授權搬到另一台電腦。
 
@@ -251,26 +297,26 @@ Claude 圖形版也修正了動畫更新。開始派工、取消或完成交接�
 
 ## 01　安裝與啟動
 
-想開獨立桌面視窗，請輸入 `ccx -Manager`。想沿用 Windows Terminal，請輸入 `ccx -Manager -Tab`。Codex 用同樣的參數，將 `ccx` 改成 `cx`。不加 `-Manager` 時以目前資料夾為專案。
+想開獨立桌面視窗，請輸入 `ccx -Manager`。想沿用 Windows Terminal，請輸入 `ccx -Manager -Tab`。Codex 與 Antigravity 用同樣的參數，將 `ccx` 改成 `cx` 或 `agx`。不加 `-Manager` 時以目前資料夾為專案。
 
 ### 先選開啟方式
 
-`cx` 啟動 Codex，`ccx` 啟動 Claude Code。`-Manager` 會使用設定中的經理目錄，適合跨專案派工。單打 `cx` 或 `ccx` 則以目前資料夾為工作目錄。各種視窗使用同一套工作目錄規則。
+`cx` 啟動 Codex，`ccx` 啟動 Claude Code，`agx` 啟動 Google Antigravity CLI。`-Manager` 會使用設定中的經理目錄，適合跨專案派工。單打 `cx`、`ccx` 或 `agx` 則以目前資料夾為工作目錄。各種視窗使用同一套工作目錄規則。把下表參數接在平台指令後，例如 `agx -Manager -WebTerminal`。
 
-| 想在哪裡工作 | Codex | Claude Code | 左側操作 | 右側看板 |
-|---|---|---|---|---|
-| 獨立桌面視窗 | `cx -Manager` | `ccx -Manager` | 原生 CLI，保留選單與快捷鍵 | WebView2 圖形看板，支援跟拍 |
-| 瀏覽器內的互動終端 | `cx -Manager -WebTerminal` | `ccx -Manager -WebTerminal` | 原生 CLI，透過 ConPTY 收發 | 圖形看板，支援跟拍 |
-| 瀏覽器內的一般對話 | `cx -Manager -Web` | `ccx -Manager -Web` | 由 PowerShell 管理的對話框，沒有原生終端選單 | 圖形看板，支援跟拍 |
-| 最近使用的 Windows Terminal 加分頁 | `cx -Manager -Tab` | `ccx -Manager -Tab` | 原生 CLI | 終端看板 |
-| 另開 Windows Terminal 視窗 | `cx -Manager -Classic` | `ccx -Manager -Classic` | 圖形安裝的 Codex 預設原生 CLI，Claude 可加 `-Native` 使用原生 CLI | 終端看板 |
+| 想在哪裡工作 | 經理參數 | 左側操作 | 右側看板 |
+|---|---|---|---|
+| 獨立桌面視窗 | `-Manager` | 原生 CLI，保留應用程式選單 | WebView2 圖形看板，支援跟拍 |
+| 瀏覽器內互動終端 | `-Manager -WebTerminal` | 原生 CLI，透過 ConPTY 收發 | 圖形看板，支援跟拍 |
+| 瀏覽器內一般對話 | `-Manager -Web` | PowerShell 管理的對話框，沒有原生終端選單 | 圖形看板，支援跟拍 |
+| Windows Terminal 新分頁 | `-Manager -Tab` | 原生 CLI | 終端看板 |
+| 另開 Windows Terminal | `-Manager -Classic` | 圖形安裝的 Codex 及 Antigravity 預設執行原生 CLI，Claude 可加 `-Native` 使用原生 CLI | 終端看板 |
 
 **要看努努拜訪桌位，請使用前三種。** 完整圖形版預設開啟獨立視窗。以 `-TerminalOnly` 安裝時，預設是經典終端雙欄，無法在終端看板拖曳視角、跟拍努努或使用雙經理交接。`-HD` 可在支援 Sixel 的終端改善影像畫格，單獨使用會另開終端雙欄。
 
-**在普通 PowerShell 用分頁。** 更新後直接執行 `cx -Manager -Tab` 或 `ccx -Manager -Tab`。程式透過 Windows Terminal 的 `wt -w 0 new-tab` 開啟一個雙欄分頁，左邊是原生 CLI，右邊是終端看板。如果沒有已開啟的 Windows Terminal，會新開一個。多個視窗同時開著時，啟動過程請勿切換視窗。原來的 PowerShell 要保持開啟，結束時在左欄輸入 `/exit`。參考 [Microsoft 的視窗選擇說明](https://learn.microsoft.com/windows/terminal/command-line-arguments)。
+**在普通 PowerShell 用分頁。** 更新後直接執行 `cx -Manager -Tab`、`ccx -Manager -Tab` 或 `agx -Manager -Tab`。程式透過 Windows Terminal 的 `wt -w 0 new-tab` 開啟一個雙欄分頁，左邊是原生 CLI，右邊是終端看板。如果沒有已開啟的 Windows Terminal，會新開一個。多個視窗同時開著時，啟動過程請勿切換視窗。原來的 PowerShell 要保持開啟，結束時在左欄輸入 `/exit`。參考 [Microsoft 的視窗選擇說明](https://learn.microsoft.com/windows/terminal/command-line-arguments)。
 
 - 若看到「要在現有視窗增加雙欄分頁，請在 Windows Terminal 裡執行 -Tab」，請確認安裝標題有「同版備份管理」，安裝後關閉舊的 PowerShell 再開。此版本已移除 `WT_SESSION` 的限制，無須自行設定它或更改工作目錄。
-- 兩種終端雙欄都需要已安裝 Windows Terminal 並啟用 `wt.exe` 執行別名。`cx -Manager -Tab -Check` 可在不開分頁的情況下檢查。`cx -Manager -Paths` 顯示設定、經理和任務路徑。上述指令也適用於 `ccx`。
+- 兩種終端雙欄都需要已安裝 Windows Terminal 並啟用 `wt.exe` 執行別名。`cx -Manager -Tab -Check` 可在不開分頁的情況下檢查。`cx -Manager -Paths` 顯示設定、經理和任務路徑。上述指令也適用於 `ccx` 和 `agx`。
 **終端看板回覆被占用時**　若舊版顯示「ReadAllText」和 `.result` 的檔案占用訊息，先按提示的 Enter 返回，核對該張工單。若當時剛按了回覆、派工或刪除，請先確認結果，避免重送。無須手動刪除 run 資料夾。更新後會在原本的 25 秒等候時間內重試讀取同一份回覆，讀取成功後即繼續。看板若因回覆檔持續被占用而讀取逾時，會再重新整理。若是變更工單的操作，遇到持續鎖定則提示先核對，程式不自動重送。這項修正同時適用於 `-Tab`、`-Classic` 及其 HD 畫面。
 
 - 網頁模式才會在本機 `127.0.0.1` 開啟工作階段網址。請勿分享網址。由系統預設瀏覽器決定開新分頁或新視窗。Codex 也保留 `cx -Manager -Native` 的獨立終端和瀏覽器看板組合。
@@ -279,32 +325,36 @@ Claude 圖形版也修正了動畫更新。開始派工、取消或完成交接�
 ### 安裝前準備
 
 - 建議 x64 Windows 11 與內建的 64 位元 Windows PowerShell 5.1、.NET Framework 4.8。也可用 x64 PowerShell 7 安裝與啟動，視窗及 ConPTY 子程序仍使用內建 Windows PowerShell 5.1。更新請使用原本安裝模組的同一版本 PowerShell。
-- 準備所選平台的原生 `claude.exe` 或 `codex.exe`，在同一個 Windows 使用者帳戶完成登入。安裝器不會代裝 CLI，不接受 npm 啟動器。兩個都裝請先確認兩個原生檔案都在。
+- 準備所選平台的原生 `codex.exe`、`claude.exe` 或 `agy.exe`，在同一個 Windows 使用者帳戶完成登入。安裝器不會代裝 CLI，不接受 npm 啟動器。安裝多個平台時，每個平台都需要自己的 CLI。
 - 桌面模式需要 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。圖形版附 Microsoft SDK 的三個官方 DLL 和授權。沒有自製 EXE 或 DLL，不依賴 Node.js 或 Python。僅需終端機可在安裝時指定 `-TerminalOnly`，跳過 WebView2 元件和網頁資源。
 - 安裝器預設寫入目前使用者的模組與資料目錄，不會變更執行原則。腳本未簽章，需允許完整語言模式。公司電腦請先核對 PowerShell、Windows API、第三方組件和專案資料使用規定。
 
 ### 在新電腦全新安裝
 
-本包已整合 8.4.0 的執行檔案與介面資源，不依賴之前的安裝或更新包。舊裝置上的本機對話與工單不會被移轉。
+本包已整合 8.4.1 的執行檔案與介面資源，不依賴之前的安裝或更新包。舊裝置上的本機對話與工單不會被移轉。
 
 1. 確認新電腦已安裝所需的原生 CLI 並完成登入。可參閱 [Codex CLI](https://developers.openai.com/codex/cli/)、[Windows 部署說明](https://learn.chatgpt.com/docs/enterprise/windows-deployment) 與 [Claude Code](https://code.claude.com/docs/en/setup)。使用 Codex 時先試 `codex.exe --version`，第一次執行 `codex.exe` 依提示登入。若要用桌面 App 查看派工對話，請另確認 App 可用。
 2. 解壓縮後，在含有 `Install.ps1` 和 `files.json` 的目錄開啟 Windows PowerShell。可執行 `.\Install.ps1` 依選單選擇。清理選單按 `Enter` 就會保留備份。也可以依下表直接安裝，保留舊版及備份。
-3. 安裝完成後關閉 PowerShell，重開相同版本。先執行表內的檢查，確認看到「桌面連續收發 4/4 通過」和「模組與 CLI 基本檢查通過」，再啟動。雙平台可分別檢查。
+3. 安裝完成後關閉 PowerShell，重開相同版本。先在下表的啟動指令後加上 `-Check` 執行檢查，確認看到「桌面連續收發 4/4 通過」和「模組與 CLI 基本檢查通過」，再啟動。每個啟用的平台各檢查一次。
 
-| 安裝選擇 | 安裝指令 | 重開後檢查 | 桌面啟動 |
+| 選擇 | 平台 | 安裝指令 | 啟動指令 |
 |---|---|---|---|
-| Codex | `.\Install.ps1 -Edition Codex -Root 'D:\Projects'` | `cx -Manager -Check` | `cx -Manager` |
-| Claude | `.\Install.ps1 -Edition Claude -Root 'D:\Projects'` | `ccx -Manager -Check` | `ccx -Manager` |
-| 兩者 | `.\Install.ps1 -Edition Both -Root 'D:\Projects'` | 各跑一次上方檢查 | 使用所選平台的指令 |
+| 1 | Codex | `.\Install.ps1 -Edition Codex -Root 'D:\Projects'` | `cx -Manager` |
+| 2 | Claude | `.\Install.ps1 -Edition Claude -Root 'D:\Projects'` | `ccx -Manager` |
+| 3 | Codex + Claude | `.\Install.ps1 -Edition Both -Root 'D:\Projects'` | `cx -Manager`、`ccx -Manager` |
+| 4 | Antigravity | `.\Install.ps1 -Edition Antigravity -Root 'D:\Projects'` | `agx -Manager` |
+| 5 | Codex + Antigravity | `.\Install.ps1 -Edition CodexAntigravity -Root 'D:\Projects'` | `cx -Manager`、`agx -Manager` |
+| 6 | Claude + Antigravity | `.\Install.ps1 -Edition ClaudeAntigravity -Root 'D:\Projects'` | `ccx -Manager`、`agx -Manager` |
+| 7 | 全部 | `.\Install.ps1 -Edition All -Root 'D:\Projects'` | `cx -Manager`、`ccx -Manager`、`agx -Manager` |
 
-`-Root` 請指定專案的共同上層。沒有 D 槽時可改用 `-Root "$HOME\Projects"`。安裝器建立 `manager` 與 `manager-task`，只裝程式，不會建立或拷貝 DemoShop。若專案位於 `D:\Projects\DemoShop`，應選 `D:\Projects`。執行 `cx -Manager -Paths` 或 `ccx -Manager -Paths` 可核對實際設定。未指定 `-ModuleRoot` 時會安裝到目前使用者的模組目錄。安裝前只核對來源檔案可加 `-CheckOnly`，這不會實際啟動 CLI。
+`-Root` 請指定專案的共同上層。沒有 D 槽時可改用 `-Root "$HOME\Projects"`。安裝器建立 `manager` 與 `manager-task`，只裝程式，不會建立或拷貝 DemoShop。若專案位於 `D:\Projects\DemoShop`，應選 `D:\Projects`。執行 `cx -Manager -Paths`、`ccx -Manager -Paths` 或 `agx -Manager -Paths` 可核對實際設定。未指定 `-ModuleRoot` 時會安裝到目前使用者的模組目錄。安裝前只核對來源檔案可加 `-CheckOnly`，這不會實際啟動 CLI。
 
-### 從 8.1、8.2、8.3.0、8.3.1、8.3.2 或 8.3.3 升級
+### 從 8.1、8.2、8.3 或 8.4.0 手動升級
 
 1. 先等執行中工單結束，使用 `/exit` 正常離開各個舊視窗。保留原專案和使用者資料，不需要先解除安裝。
 2. 從新解壓縮的資料夾開啟同版本的 PowerShell，執行 `.\Install.ps1`。選擇要保留的平台，沿用原專案上層。可先加 `-CheckOnly` 檢查路徑。
-3. 選擇下方的清理方式。升級同一安裝位置時會先備份舊模組和已有的設定檔，再安裝 8.4.0。為保留使用者設定、工作檔和工單，模組及資料目錄仍叫 `PixelManager81`。請勿依目錄名稱判斷版本。
-4. 重開 PowerShell，用 `Get-Module PixelManager81 -ListAvailable` 確認版本為 8.4.0，再執行已安裝平台的 `-Check`。如果只選一個平台，另一個指令會停用，另一套工作資料仍保留。
+3. 選擇下方的清理方式。升級同一安裝位置時會先備份舊模組和已有的設定檔，再安裝 8.4.1。為保留使用者設定、工作檔和工單，模組及資料目錄仍叫 `PixelManager81`。請勿依目錄名稱判斷版本。
+4. 重開 PowerShell，用 `Get-Module PixelManager81 -ListAvailable` 確認版本為 8.4.1，再執行已安裝平台的 `-Check`。未選取的平台指令會停用，原有工作資料仍保留。
 
 ### 安裝時管理備份與舊版
 
@@ -315,8 +365,8 @@ Claude 圖形版也修正了動畫更新。開始派工、取消或完成交接�
 | **1 或 Enter** | 保留全部 | 略過清理 |
 | **2** | 停用較舊版本 | 移除選取的舊程式，保留備份 |
 | **3** | 清理較舊版本 | 停用選取的舊程式，再讓你挑選舊版備份 |
-| **4** | **保留最新一組 8.4.0 備份** | 留下最新的完整一組，只列出其餘合格的同版備份供確認 |
-| **5** | **清除全部 8.4.0 備份** | 列出全部合格的同版備份，包含最新一組，供確認 |
+| **4** | **保留最新一組 8.4.1 備份** | 留下最新的完整一組，只列出其餘合格的同版備份供確認 |
+| **5** | **清除全部 8.4.1 備份** | 列出全部合格的同版備份，包含最新一組，供確認 |
 | **Q** | 取消整次安裝 | 不安裝、不清理 |
 
 **選 4 或 5 時，怎麼算一組？** 本次模組目錄的 `PM81-backup-日期-時間-序號` 和同一時間代碼的 `config.json.日期-時間-序號.bak` 合計一組。工具會核對程式內容和設定是否相符。缺少配對、時間代碼重複、目錄含額外檔案或連結、內容改過而無法核對的備份都會保留。這兩個選項只處理同版備份，保留較舊及較新版本的檔案。
@@ -325,9 +375,9 @@ Claude 圖形版也修正了動畫更新。開始派工、取消或完成交接�
 
 **以畫面顯示的實際組數為準。** 同版更新若產生新備份，也會計入。選 4 或 5 無須再輸入編號。若沒有符合刪除條件的組別，就不會要求確認。在最後確認時按 `Enter` 或輸入不符，會取消清理並保留已完成的安裝。永久刪除不經資源回收筒，選 5 後無法靠這些備份還原。
 
-同一模組位置只會啟用一個版本。升級時，原模組會先存為 `PM81-backup-…`。若現有 8.4.0 的程式及設定與這次選擇一致，會沿用安裝，不重複建立模組與設定備份。目標位置已有更高版本時會停止，避免降版。
+同一模組位置只會啟用一個版本。升級時，原模組會先存為 `PM81-backup-…`。若現有 8.4.1 的程式及設定與這次選擇一致，會沿用安裝，不重複建立模組與設定備份。目標位置已有更高版本時會停止，避免降版。
 
-**先完成安裝，再核對清單。** 安裝器會檢查程式和設定，不會替你測試登入或啟動 WebView2。未通過安裝校驗就不會進入清理。想保留復原機會，建議等 `cx -Manager -Check` 或 `ccx -Manager -Check` 通過後，再用內附工具清理備份。
+**先完成安裝，再核對清單。** 安裝器會檢查程式和設定，不會替你測試登入或啟動 WebView2。未通過安裝校驗就不會進入清理。想保留復原機會，建議等 `cx -Manager -Check`、`ccx -Manager -Check` 或 `agx -Manager -Check` 通過後，再用內附工具清理備份。
 
 1. **移除其他舊版。** 選 2 或 3 且仍有其他舊版時，先核對路徑。輸入編號（例如 `1,3`）或 `ALL`，再輸入大寫 `REMOVE`。選取的程式會移到 `PM-retired-…`。若有舊版啟動區塊，只移除核對成功的區塊並留下原檔備份。已由此次升級取代的模組會直接列為備份，不會重複要求移除。沒有其他舊版便跳過本步。
 2. **清理較舊版本的備份。** 選 3 才會進入這個步驟。請重新核對這份清單的編號、完整路徑與容量。輸入編號或 `ALL`，再照畫面輸入 `DELETE`、一個空格和所選組數。選 3 組才是 `DELETE 3`，選 1 組就輸入 `DELETE 1`。一組可能包含本次升級的舊模組和同批設定備份。舊 PowerShell 設定檔備份也可能包含自己的函式。**永久刪除不經資源回收筒，刪除後無法用工具還原。**
@@ -343,18 +393,18 @@ Claude 圖形版也修正了動畫更新。開始派工、取消或完成交接�
 .\Install.ps1 -Edition Both -Root 'D:\Projects' -Cleanup Ask
 ```
 
-`-Cleanup Keep`、`-Cleanup Remove` 和 `-Cleanup Purge` 分別對應選項 1、2、3。後兩者仍會在有項目時要求選取和確認。`-Cleanup KeepLatest84` 和 `-Cleanup ClearAll84` 分別對應選項 4、5，永久刪除前仍須手動確認組數。`-CheckOnly` 僅核對路徑、安裝檔與清理工具，不安裝、不移除、不清理。`.\Install.ps1 -Remove` 會停用目前模組，清理舊版時請勿使用。
+`-Cleanup Keep`、`-Cleanup Remove` 和 `-Cleanup Purge` 分別對應選項 1、2、3。後兩者仍會在有項目時要求選取和確認。`-Cleanup KeepLatest841` 和 `-Cleanup ClearAll841` 分別對應選項 4、5，永久刪除前仍須手動確認組數。`-CheckOnly` 僅核對路徑、安裝檔與清理工具，不安裝、不移除、不清理。`.\Install.ps1 -Remove` 會停用目前模組，清理舊版時請勿使用。
 
 ### 安裝後單獨清理或還原
 
-**單獨管理 8.4.0 備份。** 以下兩行只預覽，分別對應安裝選項 4 和 5。請在完整安裝包根目錄執行，不必重裝。
+**單獨管理 8.4.1 備份。** 以下兩行只預覽，分別對應安裝選項 4 和 5。請在完整安裝包根目錄執行，不必重裝。
 
 ```powershell
-.\Remove-Older\Review-PixelBackups834.ps1 -Version84 -Retention KeepLatest
-.\Remove-Older\Review-PixelBackups834.ps1 -Version84 -Retention ClearAll
+.\Remove-Older\Review-PixelBackups834.ps1 -Version841 -Retention KeepLatest
+.\Remove-Older\Review-PixelBackups834.ps1 -Version841 -Retention ClearAll
 ```
 
-確認範圍後，在所選指令末尾加上 `-Purge`，再依清單確認。省略 `-ModuleRoot` 時會檢查目前使用者的標準模組目錄，`KeepLatest` 會按目錄各留一組。只想清理一個位置或使用自訂位置時，請指定 `-ModuleRoot` 和原本的 Modules 完整路徑。想逐組挑選時，改用 `.\Remove-Older\Review-PixelBackups834.ps1 -Version84 -Purge`，需要將最新一組列入候選時再加 `-IncludeLatest`。
+確認範圍後，在所選指令末尾加上 `-Purge`，再依清單確認。省略 `-ModuleRoot` 時會檢查目前使用者的標準模組目錄，`KeepLatest` 會按目錄各留一組。只想清理一個位置或使用自訂位置時，請指定 `-ModuleRoot` 和原本的 Modules 完整路徑。想逐組挑選時，改用 `.\Remove-Older\Review-PixelBackups834.ps1 -Version841 -Purge`，需要將最新一組列入候選時再加 `-IncludeLatest`。
 
 **另行處理較舊版本。** 下列兩行只列清單，會保留 8.3.4 及後續版本的備份。
 
@@ -369,7 +419,7 @@ Claude 圖形版也修正了動畫更新。開始派工、取消或完成交接�
 
 ### 只問經理，還是要派工
 
-在左欄只問票意、進度或選項時，經理可直接用工單和現有回報回答。說明還沒進看板的 Jira 票時，請附票號與內容。若明確需要查程式、實作或再執行測試，經理會判斷是否需要派工。一般 1～3 張唯讀工作可以直接派。涉及修改、推理強度為 `xhigh` 或 `max`，或一次 4 張以上，必須先在右欄核准。
+在左欄只問票意、進度或選項時，經理可直接用工單和現有回報回答。說明還沒進看板的 Jira 票時，請附票號與內容。若明確需要查程式、實作或再執行測試，經理會判斷是否需要派工。一般 1～3 張唯讀工作可以直接派。Antigravity 僅接受唯讀工單。涉及修改、推理強度為 `xhigh` 或 `max`，或一次 4 張以上，必須先在右欄核准。
 
 > 只問經理，請根據 DemoShop 的 T02 現有回報解釋 A、B 兩個選項的差異。不要派工、不轉交、不代答、不變更工單狀態。證據不足就說明缺什麼。
 
@@ -381,11 +431,11 @@ Claude 圖形版也修正了動畫更新。開始派工、取消或完成交接�
 
 - 滑軌取得鍵盤焦點時可按方向鍵、`Page Up`、`Page Down`、`Home`、`End`，按 `Esc` 回到終端輸入。左右兩欄的第一層快捷鍵保持原樣。
 - 一般模式最多保留 5,000 行捲動紀錄。暫時進入全螢幕選單、清除畫面或尚未累積一頁內容時，滑軌會變暗。交接期間兩個經理的終端各有自己的捲動位置。
-- 圖形終端啟動時，若 Codex 的 `--help` 列出 `--no-alt-screen`，就只為本次經理加入該參數。Claude 的終端子程序會設定 `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1`。不改使用者的全域設定。`-Web` 用瀏覽器捲軸，`-Tab` 與 `-Classic` 的捲軸由 Windows Terminal 管理。
+- 圖形終端啟動時，若 Codex 的 `--help` 列出 `--no-alt-screen`，就只為本次經理加入該參數。Claude 預設沿用原本的顯示偏好，指定顯示模式只影響這次啟動的子程序。`-Web` 用瀏覽器捲軸，`-Tab` 與 `-Classic` 的捲軸由 Windows Terminal 管理。
 
 ### 工單原對話怎麼開啟
 
-點右側看板空白處，按 **Tab → 7**，或點「選單 → 對話開啟方式」。可用數字、方向鍵或滑鼠選擇，再按 Enter 或「儲存方式」。經典終端雙欄在右側按 Tab 再按 7，依畫面輸入數字。Codex、Claude 和不同工作目錄分別記住設定。
+Antigravity 僅支援在已結束的工單按 **O** 另開終端續談。以下三種桌面開啟方式適用於 Codex 與 Claude。點右側看板空白處，按 **Tab → 7**，或點「選單 → 對話開啟方式」。可用數字、方向鍵或滑鼠選擇，再按 Enter 或「儲存方式」。經典終端雙欄在右側按 Tab 再按 7，依畫面輸入數字。Codex、Claude 和不同工作目錄分別記住設定。
 
 | 開啟方式 | 啟動條件 |
 | --- | --- |
@@ -398,6 +448,8 @@ Claude 圖形版也修正了動畫更新。開始派工、取消或完成交接�
 Codex 使用 `codex://threads/<原對話 ID>`，保留原始工作目錄與 ID。開啟要求不會建立新對話或重跑工單。開啟成功與桌面側欄是否立即列出是兩件事，須在同一台電腦上用相同使用者和對應的本機紀錄核對。想由桌面介面直接建立普通對話，可在桌面版的專案下按「新對話」。Claude 需支援 `--desktop --resume` 的 CLI、桌面版與訂閱權限。無法送出時，用原卡「完整詳情」查看結果，必要時手動重試。
 
 ### 清理一張工單
+
+**Antigravity 可只移卡，無法刪除原對話。** 下列原對話清理流程適用於 Codex 和 Claude。
 
 在圖形版右欄按 **Tab → K** 進入經典看板。待回答的票在「目前工單」，已完成的票按 **H** 找到。選定目標後，先核對專案、卡號和標題。選項會依工單狀態顯示。
 
@@ -437,7 +489,7 @@ Codex 使用 `codex://threads/<原對話 ID>`，保留原始工作目錄與 ID�
 
 若看到 `Running without the shared background server` 並提到設定覆寫，點一下 Codex 區域，按 `Esc` 關閉該提示。等 30 秒後能用半形 `/` 開啟指令選單，便可繼續操作。警告說明這次 CLI 使用內嵌模式。它和 PM-W1 通訊逾時有不同的處理方式。
 
-Pixel Manager 會用 `-c` 把當次的派工工具與狀態列設定交給 Codex。8.4.0 啟動互動式 Codex 前，先從已設定的 CLI 讀取 `--help`。支援時明確傳入 `--no-daemon`，讓這個視窗沿用內嵌模式，減少模式切換提示。此設定只作用於這次啟動的互動式 Codex，不改動 `config.toml`、Claude 或執行者的命令，也不會自動按鍵。其他警告仍會顯示。
+Pixel Manager 會用 `-c` 把當次的派工工具與狀態列設定交給 Codex。8.4.1 啟動互動式 Codex 前，先從已設定的 CLI 讀取 `--help`。支援時明確傳入 `--no-daemon`，讓這個視窗沿用內嵌模式，減少模式切換提示。此設定只作用於這次啟動的互動式 Codex，不改動 `config.toml`、Claude 或執行者的命令，也不會自動按鍵。其他警告仍會顯示。
 
 - 執行 `cx -Manager -Check` 時，若已偵測到支援，會顯示「Codex 互動啟動  --no-daemon（內嵌模式）」並以該參數檢查版本。
 - 若 CLI 未列出選項或無法讀取說明，沿用 8.1.7 的啟動方式，仍可能出現該提示。
@@ -450,7 +502,7 @@ Pixel Manager 會用 `-c` 把當次的派工工具與狀態列設定交給 Codex
 
 安裝後的 `-Check` 和正式使用共用桌面回覆程式。隱藏的測試視窗依序接收短字串、含中文的大筆資料、空白畫面更新及短字串。介面核對收發順序、資料及最後畫面後，才顯示「桌面連續收發 4/4 通過」。另保留 8.1.6 對 ConPTY 版本、控制通道與雙向收發的檢查。測試不向 CLI 送出工作，也不測試帳戶登入、輸入法或模型。
 
-若已看到 CLI 畫面後再出現 PM-W1，先等連線恢復。若持續無法輸入，請在確認沒有執行中的工作後關閉視窗，再以同版 PowerShell 執行 `cx -Manager -Check` 或 `ccx -Manager -Check`。請保留顯示版本、收發筆數及首行錯誤，勿分享登入資訊。
+若已看到 CLI 畫面後再出現 PM-W1，先等連線恢復。若持續無法輸入，請在確認沒有執行中的工作後關閉視窗，再以同版 PowerShell 執行 `cx -Manager -Check`、`ccx -Manager -Check` 或 `agx -Manager -Check`。請保留顯示版本、收發筆數及首行錯誤，勿分享登入資訊。
 
 | 代碼 | 說明 |
 |---|---|
@@ -477,31 +529,31 @@ Pixel Manager 會用 `-c` 把當次的派工工具與狀態列設定交給 Codex
 
 若檢查未通過，請保留 ConPTY、WebView2 或 PM- 開頭的錯誤，避免分享網址、憑證、對話或專案內容。
 
-### Claude 右欄回覆
+### Claude 與 Antigravity 右欄回覆
 
-`ccx` 的桌面、`-Tab` 和 `-WebTerminal` 會在左側啟動原生 Claude Code。經理透過 [Claude Code 的 MCP 和附加系統提示參數](https://code.claude.com/docs/en/cli-reference) 取得派工工具及經理說明。原生 CLI 沿用自己的權限提示，首次使用工具可能需要你確認。
+`ccx` 的桌面、`-Tab` 和 `-WebTerminal` 會在左側啟動原生 Claude Code。經理透過 [Claude Code 的 MCP 和附加系統提示參數](https://code.claude.com/docs/en/cli-reference) 取得派工工具及經理說明。Antigravity 以 `agx -Manager` 啟動後，可先在 `/mcp` 核對本機工具。兩種 CLI 都會沿用自己的權限提示，首次使用工具可能需要你確認。
 
 1. 右欄選擇待答卡，用 `R` 輸入答案。看到「等候讀取」表示原票已保存答案。
 2. 若經理正在透過 `dispatch_wait` 等待，就能收到通知。一次最多等 20 秒。若原生經理已閒置且仍顯示待讀，直接在左欄說「讀取看板」。程式不會代按 Enter，也不會在原生權限選單中輸入文字。
 3. 經理透過 `dispatch_list` 取出通知，再用 `dispatch_read_reply` 核對答案。卡片顯示「等候轉交」時，經理仍需將回覆轉給原對話。這兩個階段都保留原卡和原 ID。若有轉交疑慮，先請經理查原票，不用再派工。
-4. 偏好由 PowerShell 自動啟動下一次經理回合，可用 `ccx -Manager -Web` 的一般對話模式。
+4. 偏好由 PowerShell 自動啟動下一次經理回合，可用 `ccx -Manager -Web` 或 `agx -Manager -Web` 的一般對話模式。
 
 ## 02　工作目錄與派工
 
-先選擇這次要使用的經理。兩個版本都安裝時，可以分開啟動，各自使用對應 CLI 的帳戶與模型。跨版本的工單、修改登記、用量和對話不會自動合併。請避免讓兩個經理同時修改相同檔案。
+先選擇這次要使用的經理。安裝多個平台時，可以分開啟動，各自使用對應 CLI 的帳戶與模型。跨平台的工單、修改登記、用量和對話不會自動合併。請避免讓兩個經理同時修改相同檔案。
 
 | 目的 | 如何啟動 | 工作範圍 |
 |---|---|---|
-| 處理多個專案 | 在任意本機資料夾執行 `cx -Manager` 或 `ccx -Manager` | 經理在 `D:\Projects\manager`，依專案名稱尋找同一層的資料夾。 |
-| 只處理 DemoShop | 在 `D:\Projects\DemoShop` 執行 `cx` 或 `ccx` | 經理以該目錄為專案，使用專案自己的看板。 |
+| 處理多個專案 | 在任意本機資料夾執行 `cx -Manager`、`ccx -Manager` 或 `agx -Manager` | 經理在 `D:\Projects\manager`，依專案名稱尋找同一層的資料夾。 |
+| 只處理 DemoShop | 在 `D:\Projects\DemoShop` 執行 `cx`、`ccx` 或 `agx` | 經理以該目錄為專案，使用專案自己的看板。 |
 | 經典模式 | 在上述指令後加 `-Classic` | Windows Terminal 另開雙欄，使用彩色終端機看板。 |
 
 **一張工單對應一個工作對話。** 使用者只跟迪西溝通，經理決定要查什麼、如何拆分、哪些要先做、是否需要拉拉審查。未要求派工的閒聊或單純詢問，有時由經理直接回答。使用者可以只提供專案與工作內容，有 Jira 編號時再附上。工單由本機管理，不會自行回寫 Jira。
 
 - 指定 `DemoShop` 時，工作對話從 `D:\Projects\DemoShop` 開始。`services/orders` 可作為唯讀檢查的子目錄。對話 ID、工作目錄與檢查範圍可以在工單詳情及回報核對。
-- Codex 檢查 `AGENTS.override.md` 和 `AGENTS.md`。Claude 另讀 `CLAUDE.md`、`.claude\CLAUDE.md`。指定子目錄會依所在層級核對。規範有變化時請先重新核對。載入了規範仍須由經理驗收實際成果。
+- 各平台會核對 `AGENTS.override.md` 或 `AGENTS.md`。Antigravity 另核對 `GEMINI.md`。Claude 另讀 `CLAUDE.md`、`.claude\CLAUDE.md`。指定子目錄會依所在層級核對。規範有變化時請先重新核對。載入了規範仍須由經理驗收實際成果。
 - 每批 1 至 8 張，預設最多 3 張一般工單並行。有相依關係時先等前置票驗收。修改檔案、4 張以上或指定高用量強度 `xhigh`、`max` 的批次會先產生派工預覽，請在原經理視窗核對後核准。草案限本次經理工作階段，最長 24 小時。
-- 預設唯讀。授權修改前，請先核對專案、修改位置及驗收方式。工作對話以讀取權限啟動。兩版的修改工具須先登記專案相對路徑，限在現有目錄新增文字檔或精確替換不超過 1 MiB 的 UTF-8 檔案內唯一匹配的原文。Claude 工作對話使用 Read、Glob、Grep 及角色專屬的本機 MCP 工具，修改要先登記範圍，限符合條件的 UTF-8 檔。Claude 派工流程未授予任意 Shell、提交或啟動服務的權限。
+- 預設唯讀。授權修改前，請先核對專案、修改位置及驗收方式。工作對話以讀取權限啟動。Antigravity 僅接受唯讀工單。Codex 和 Claude 的修改工具須先登記專案相對路徑，限在現有目錄新增文字檔或精確替換不超過 1 MiB 的 UTF-8 檔案內唯一匹配的原文。Claude 工作對話使用 Read、Glob、Grep 及角色專屬的本機 MCP 工具，修改要先登記範圍，限符合條件的 UTF-8 檔。Claude 派工流程未授予任意 Shell、提交或啟動服務的權限。
 - 結果不確定或風險較高時，迪西可開獨立唯讀審查。拉拉可要求修正，經理把意見送回原對話，再依設定複審。自動修正上限可設 0 到 2 次。多張相關票可交叉驗收。拉拉通過後原票仍等經理驗收。
 - 若工單中斷，先查 ID、最近回報和專案。只讓經理在原卡重試或續接。新一輪用於整理下一批任務，不會清空歷史或另建所有工作對話。
 
@@ -581,7 +633,7 @@ DemoShop，以下三個任務都只做唯讀分析。
 | 查差異和審查 | 僅顯示工單已保存的變更節錄，每次文字替換最多保存 80 行，單行可能截短。無證據或未測試會保留相應提示。請在驗收時核對原始成果。 |
 | 整理通知 | 信件架顯示工單的最新狀況。開啟單筆或點「全部已讀」，只在這個看板記住已讀狀態。工單更新時可再次顯示未讀。 |
 | 看計畫、記憶與用量 | 從選單檢視派工預覽、專案記憶和 Token 用量。核准派工前先檢查專案、依賴和可修改權限。經理和工單分開統計，未回報的用量不加入合計。 |
-| 切換模型與推理強度 | 到「選單 → 模型與推理強度」。Codex 讀取模型清單，Claude 選項依帳戶支援。迪西於下次啟動生效，小波於下一工作回合生效，拉拉於下次獨立審查生效。 |
+| 切換模型與推理強度 | 到「選單 → 模型與推理強度」。Codex 讀取模型清單，Claude 選項依帳戶支援。Antigravity 請先以 `agy models` 核對可用模型與推理強度。迪西於下次啟動生效，小波於下一工作回合生效，拉拉於下次獨立審查生效。 |
 | 查路徑與進階操作 | 點底部路徑列看經理、任務與專案根目錄。新一輪、封存、刪除、交叉驗收及桌面版開啟仍放在「選單 → 經典看板」。先核對工單與對話 ID 再執行刪除。 |
 | 收起與退出 | 右欄有焦點時按 Q 只收起看板，右上角分欄圖示可以再開。在左欄輸入 `/exit` 正常退出經理，請先完成進行中的工作。使用瀏覽器模式時，瀏覽器可能留下已結束的分頁。 |
 
@@ -601,29 +653,29 @@ DemoShop，以下三個任務都只做唯讀分析。
 | `K`、`F`、`Y` | 檢視驗收、差異或依事件順序回放。回放時按鍵返回。 |
 | `J` | 匯出工作紀錄 `reader`。已驗收的原票另有 `jira`、`pr`、`changes`、`tests` 四類 Markdown 文件草稿，保存在工單資料夾。 |
 | `N`、`A` | 核對目前工作後輸入 `NEW` 進入新一輪。保留舊票，工單用量重新分輪。已完成或取消的原票可封存或還原。 |
-| `7` | 設定原對話為手動、逐張或整批開啟。 |
-| `8` | 預覽並確認清理單張工單的對話、卡片與派工文件。 |
-| `O`、`Del`、`X` | 嘗試在桌面版開啟對話、只移卡、移除對話與卡。刪除前先閱讀下一節。 |
+| `7` | 設定 Codex 或 Claude 原對話為手動、逐張或整批開啟。Antigravity 僅支援手動。 |
+| `8` | 預覽並確認清理單張工單的對話、卡片與派工文件，限 Codex 與 Claude。 |
+| `O`、`Del`、`X` | 開啟原對話、只移卡、移除對話與卡。Antigravity 在新終端開啟，無法刪除原對話。刪除前先閱讀下一節。 |
 
-在圖形版的「選單 → 經典看板」可用按鈕處理進階操作。圖形版的 `Q` 只收起看板，點右上方分欄按鈕即可展開。圖形版的 `Tab` 會開啟工具選單。兩個版本的第一層都沒有加入新一輪或刪除操作。
+在圖形版的「選單 → 經典看板」可用按鈕處理進階操作。圖形版的 `Q` 只收起看板，點右上方分欄按鈕即可展開。圖形版的 `Tab` 會開啟工具選單。各平台的第一層都沒有加入新一輪或刪除操作。
 
-## 07　Codex 與 Claude 的操作差異
+## 07　三個平台的操作差異
 
-| 功能 | Codex | Claude |
-|---|---|---|
-| 一般工作 | PowerShell 呼叫原生 CLI 的 `exec` 與 `resume`。 | PowerShell 使用 CLI 的非互動模式與工作階段 ID，轉交回覆時使用 `--resume`。 |
-| 左側輸入 | 預設在桌面視窗執行原生 Codex。一般網頁由 PowerShell 處理對話。 | 預設在桌面視窗執行原生 Claude Code。一般網頁由 PowerShell 處理對話。 |
-| 角色模型 | 選單會向官方 CLI 的本機服務查詢可列出的模型與強度。 | 選單提供 `sonnet`、`opus`、`haiku` 與候選強度。實際可用組合以帳戶和 CLI 回覆為準。 |
-| `O` 開啟原對話 | 呼叫已註冊的 `codex://threads/` 連結。 | 先查官方 CLI 是否列出 `--desktop`，再嘗試交接原對話。 |
-| 刪對話、卡與文件 | 先永久刪除指定對話並核對，再清理預覽列出的需求與回報。待答票須另確認取消。 | 原對話移到本機回收區，刪除卡片及核對過的需求與回報，保留雲端紀錄。 |
-| `X` 移除對話與卡 | 需能核對本機設定目錄、專案、對話 ID 和閒置狀態。CLI 確認刪除成功後才移卡，可能無法復原。 | 只處理預設本機路徑內可核對、未占用的對話。檔案與同名資料夾移至 `%LOCALAPPDATA%\PixelManager81\recycle`，不處理雲端紀錄。 |
+| 功能 | Codex | Claude Code | Antigravity CLI |
+|---|---|---|---|
+| 一般工作 | 原生 CLI 的 `exec` 與 `resume`。 | 非互動模式搭配工作階段 ID，以 `--resume` 轉交回覆。 | 獨立唯讀工作對話，不接受修改票。 |
+| 原生經理 | `cx -Manager` | `ccx -Manager`。加 `-Resume` 開啟續談清單。 | `agx -Manager`。加 `-Resume` 續接最近一筆，輸入 `/resume` 自選對話。 |
+| 角色模型 | 選單向官方 CLI 的本機服務查詢模型與強度。 | 選單提供 `sonnet`、`opus`、`haiku` 與候選強度。以帳戶和 CLI 回覆為準。 | 先由 `agy models` 核對可用模型。推理強度依模型與帳戶而定。 |
+| `O` 開啟原對話 | 使用已註冊的 `codex://threads/` 連結。 | 先確認 CLI 有 `--desktop`，再嘗試交接原對話。 | 看板另開終端，帶入唯讀設定及 `--conversation ID` 續談。沒有自動開啟。 |
+| 刪對話、卡與文件 | 永久刪除指定對話並核對，才清理需求與回報。待答票須另確認取消。 | 原對話移到本機回收區，刪除卡片和核對過的需求及回報，保留雲端紀錄。 | 不支援刪除原對話。 |
+| `X` 移除對話與卡 | 核對本機設定目錄、專案、ID 和閒置狀態。CLI 確認刪除成功後才移卡，可能無法復原。 | 限預設本機路徑內可核對、未占用的對話。檔案與同名資料夾移至 `%LOCALAPPDATA%\PixelManager81\recycle`，不處理雲端紀錄。 | 請使用「只移卡」。原對話及派工文件仍保留。 |
 
-**只移卡與刪對話與卡。** 請等該工單完成或取消，確認沒有執行中的相依票或審查，關閉桌面與其他命令列裡的同一對話。`Del` 需輸入卡號，只移除卡片。`X` 需確認完整目標、已關閉對話並輸入 ID 末六碼。兩者都會保留專案與 `manager-task` 工作文件。無法核對時先查看卡片詳情，勿連續重試。
+**Codex 與 Claude 的移卡與刪除。** 請等該工單完成或取消，確認沒有執行中的相依票或審查，關閉桌面與其他命令列裡的同一對話。`Del` 需輸入卡號，只移除卡片。`X` 需確認完整目標、已關閉對話並輸入 ID 末六碼。兩者都會保留專案與 `manager-task` 工作文件。無法核對時先查看卡片詳情，勿連續重試。
 
 
 ## 08　故障排除與復原
 
-- 如遇 WebView2 的 assembly、runtime 或 initialize 提示，先確認三個 Microsoft SDK 檔案完整、可載入，而且已安裝 Runtime。若有簽章、管控或權限問題，交由 IT 核對。一般對話可用 `cx -Manager -Web` 或 `ccx -Manager -Web`。
+- 如遇 WebView2 的 assembly、runtime 或 initialize 提示，先確認三個 Microsoft SDK 檔案完整、可載入，而且已安裝 Runtime。若有簽章、管控或權限問題，交由 IT 核對。一般對話可用 `cx -Manager -Web`、`ccx -Manager -Web` 或 `agx -Manager -Web`。
 - 如果只顯示終端異常，記下啟動 PowerShell 的警告類別及數字。切勿傳送金鑰、一次性網址或完整工作資料。`launch` 表示程序建立階段，`protocol` 表示轉接資料，`input` 或 `output` 表示終端管道。只有收到 CLI 本身的結束碼才會標示對應 CLI 結束碼。
 - 發生非零結束碼後，若左欄提供「改用一般對話」，可保留看板，另開一般對話。原生對話歷程不會自動合併，未送出的鍵盤內容不會重送。確認原本的工單狀態後再派工。
 - 若 PowerShell 出現「此專案已有經理」，請先回原視窗，不要移除鎖定檔或強制刪除對話。正常關閉後再啟動。狀態保存在 `%LOCALAPPDATA%\PixelManager81`，WebView2 資料在它的 `WebView813` 或 `WebView813-Claude` 子目錄。
@@ -635,11 +687,11 @@ PowerShell 管理視窗生命週期、程序和工作資料。Windows PowerShell
 
 `NativeConsole.ps1` 使用 .NET 的 Reflection.Emit 在記憶體內建立限本次處理程序使用的 Windows API 方法宣告。使用 Windows 內建的 kernel32 和 user32，沒有輸出或載入自製原生二進位檔案。安裝包附 Microsoft.Web.WebView2 1.0.3537.50 的 Core、WinForms、x64 Loader 與授權。安裝器不調整 PowerShell 執行原則。這些腳本沒有程式碼簽章。
 
-### 8.4.0 驗證範圍
+### 8.4.1 驗證範圍
 
-- Linux PowerShell 7 已用隔離資料夾與模擬發行項目測試匿名 HTTP 請求、舊憑證隔離、離線、查詢間隔、下載校驗、更新與回復。8.4.1 僅為模擬版號。
-- Chromium 使用模擬看板狀態檢查 Codex、Claude 的更新選單。Windows PowerShell 5.1、WebView2、真實公開 Release 下載及替換仍需在目標環境驗收。
-- 8.4.0 的辦公室預覽圖與 53 秒動畫均標示本版版號。影片依序展示 3D、Q 版、像素辦公室與四個時段的窗景。
+- Linux PowerShell 7 已用隔離資料夾與模擬發行項目測試匿名 HTTP 請求、舊憑證隔離、離線、查詢間隔、下載校驗、更新與回復。8.4.2 僅為模擬版號。
+- Chromium 使用模擬看板狀態檢查 Codex、Claude 的更新選單。請另在 Windows PowerShell 5.1 與 WebView2 實機驗收 Antigravity CLI 的登入、啟動、續談、選字、右鍵操作、貼上、中文輸入、Claude 續談及顯示切換。公開 Release 的下載及替換須以實際發行項目驗證。
+- 53 秒示範影片依序展示 3D、Q 版、像素辦公室與四個時段的窗景。
 
 ### 8.3.4 既有功能驗證紀錄
 

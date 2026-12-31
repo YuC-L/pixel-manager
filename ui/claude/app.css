@@ -836,3 +836,22 @@ dialog.updates84{width:min(525px,94vw);max-height:90vh;overflow-y:auto;border:1p
 .updateRow84 button{font-size:13px;padding:6px 10px}
 .updateActions84{justify-content:flex-end;margin-top:17px}.updates84[aria-busy] button{pointer-events:none;opacity:.65}
 @media(max-width:850px){.release84{font-size:11px;margin:0;padding:4px 7px}.release84:not([hidden])~#mode{display:none}}
+
+#left .clipTools841{display:inline-flex;gap:5px;flex:none;align-items:center}
+#left .clipBtn841{border:1px solid #425066;color:#ffceb0;background:#1a2534;border-radius:6px;line-height:19px;font-size:12px;white-space:nowrap;padding:2px 9px;cursor:pointer}
+#left .clipBtn841:hover,#left .clipBtn841:focus-visible{color:#fff;background:#3b3944;border-color:#f2b48e}
+.clipDialog841{color:#e9f1f9;background:#16202e;max-width:min(90vw,520px);width:90%;padding:22px;border-radius:12px;border:1px solid #3c4b5d}
+.clipDialog841 .clipArea841{display:block;width:100%;min-height:145px;resize:vertical;padding:12px;background:#09131e;color:#eff5fa;margin-block:12px;border-radius:6px;user-select:text}
+.clipDialog841 button{margin-right:8px}
+@media(max-width:1110px){#left .bar .sub,#left .bar .divider{display:none}}
+
+
+/* Antigravity uses the same terminal, with its own visible platform label. */
+.agy841 .brand b{background:#213c5d;color:#a5ceff}
+.agy841 .brand svg path:nth-child(1){fill:#a9d3ff}
+.agy841 .brand svg path:nth-child(2){fill:#6eacff}
+.agy841 .brand svg path:nth-child(3){fill:#4786dc}
+.agy841 .brand svg path:nth-child(4){stroke:#142f50}
+.agy841 .terminalSign,.agy841 .terminalSign svg,.agy841 #left .bar strong,.agy841 #left .clipBtn841{color:#b4d5ff}
+.agy841 #left .clipBtn841:hover,.agy841 #left .clipBtn841:focus-visible{background:#223f65;border-color:#7caff4;color:white}
+.agy841 #shell.interactive81 #fallback81{background:#a9d3ff;border-color:#a9d3ff;color:#132338}

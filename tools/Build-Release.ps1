@@ -1,5 +1,5 @@
 ﻿#requires -Version 5.1
-# Run after maintaining files.json, installer integrity pins and the reviewed checksum lists.
+# First update files.json and the installer manifest pin, run Sync-BackupCatalog.ps1, then refresh SHA256SUMS.txt.
 [CmdletBinding()]param([string]$OutputDirectory=(Join-Path (Split-Path $PSScriptRoot -Parent) 'dist'))
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem

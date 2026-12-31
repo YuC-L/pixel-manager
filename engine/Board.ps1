@@ -1,7 +1,7 @@
 ﻿function Get-Label81($T){
  if($T.archived){return '已封存'}
  if($T.state -eq 'working' -and $T.qa){return '審查中'}
- if($nativeMode -and $vendor -eq 'claude' -and $T.reply -and $T.state -in 'ask','blocked'){
+ if($nativeMode -and $vendor -in 'claude','antigravity' -and $T.reply -and $T.state -in 'ask','blocked'){
   if($T.reply.delivery -eq 'sent'){return '等候讀取'}
   if($T.reply.delivery -eq 'read'){return '等候轉交'}
  }
@@ -12,7 +12,7 @@ function Test-Reply81($T){!$T.archived -and $T.question -and $T.state -in 'ask',
 function Get-Key81($T){Get-Hash81 "$($T.ref) $($T.rev) $($T.state) $($T.question) $($T.owner)"}
 function Get-Visible81($T){
  $ask=Test-Reply81 $T
- $inTransit=($nativeMode -and $vendor -eq 'claude' -and !$T.archived -and $T.owner -eq $owner -and $T.state -in 'ask','blocked' -and $T.reply.delivery -in 'sent','read')
+ $inTransit=($nativeMode -and $vendor -in 'claude','antigravity' -and !$T.archived -and $T.owner -eq $owner -and $T.state -in 'ask','blocked' -and $T.reply.delivery -in 'sent','read')
  $kind=if($inTransit){'pending'}elseif($ask){'question'}elseif($T.state -eq 'working'){'running'}else{'history'}
  $can=(!$T.cleared834) -and (Test-Id81 $T.thread) -and $T.state -notin 'working','queued' -and $T.audit -ne 'running'
  $row=[ordered]@{id=$T.id;key=Get-Key81 $T;ref=$T.ref;title=$T.title;code=$T.code;rev=$T.rev;round=$T.round;archived=$T.archived;project=$T.project;scope=$T.scope;label=Get-Label81 $T;thread=$T.thread;kind=$kind
@@ -75,8 +75,8 @@ function Get-Snapshot81{
   updates=if($officeLease84){Get-BoardUpdate84};relay=Get-Public83;meter=Get-Meter82;cwd=$work;root=$root;manager=$work;tasks=$taskDir;vendor=$vendor;native=[bool]$nativeMode;round=$b.round;active=$active;past=@($past|Select-Object -First 300);pastTotal=$past.Count
   needs=@($past|Where-Object {$_.state -in 'review','blocked','interrupted' -and !$_.archived}).Count;work=@($active|Where-Object kind -eq 'running').Count;ask=@($active|Where-Object kind -eq 'question').Count
   queue=@($past|Where-Object state -eq 'queued').Count;qa=@($active|Where-Object role -eq 3).Count;plans=@(Get-Plans81).Count;collisions=@(Get-Conflicts81)
-  inboxCount=if($nativeMode -and $vendor -eq 'claude'){$pendingTurns.Count}else{0}
-  managerState=if($managerBusy -or ($pendingTurns.Count -and !($nativeMode -and $vendor -eq 'claude'))){'working'}else{'ready'}
+  inboxCount=if($nativeMode -and $vendor -in 'claude','antigravity'){$pendingTurns.Count}else{0}
+  managerState=if($managerBusy -or ($pendingTurns.Count -and !($nativeMode -and $vendor -in 'claude','antigravity'))){'working'}else{'ready'}
   visits=@($script:visits832 | Where-Object { ((Get-Time81)-$_.at) -lt 15000 });cue=$b.cue;note=$b.teamNote;warnings=0;bill=$bill;width=$b.width;version=$clock;messages=$messages;managerId=$managerId
  }
 }
@@ -215,7 +215,7 @@ function Invoke-Board81($R){
    }elseif($t.reply.delivery -ne 'local'){throw '本則已送出或狀態不明，請先核對。'}
    New-Turn81 "右欄回覆 $($t.id)，請用 dispatch_read_reply 讀取 reply_id=$($t.reply.id) ，用最新 rev 透過 dispatch_message 轉交同一張工單一次。不可重開。" $true
    $t.reply.delivery='sent'
-   if($nativeMode -and $vendor -eq 'claude'){return @{message='已存入看板。若經理閒置，請在左欄說「讀取看板」。'}}
+   if($nativeMode -and $vendor -in 'claude','antigravity'){return @{message='已存入看板。若經理閒置，請在左欄說「讀取看板」。'}}
    return @{message='已送交經理，等候轉交原票。'}
   }
   'archive'{
