@@ -18,8 +18,12 @@ function Start-Batch81($Request,[switch]$Preview,[switch]$Approved){
   if($code -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,69}$' -or $codes -contains $code -or @($b.tasks|Where-Object {$_.code -eq $code -and $_.project -eq $info.project -and $_.round -eq $b.round}).Count){throw "票號 $code 重複或無效，請核對原票。"}
   $codes+=$code
   if(!([string]$item.title).Trim() -or !([string]$item.details).Trim() -or $item.details.Length -gt 16000 -or $item.title.Length -gt 240){throw '請提供完整的工單標題與需求。'}
-  if($vendor -eq 'antigravity' -and $item.edit){throw 'Antigravity 暫不接受修改票。請先確認需求是否允許改為唯讀。'}
+  if($null -ne $item.edit -and $item.edit -isnot [bool]){throw 'edit 只接受布林值。'}
   if($item.edit -and $item.repo){throw '修改票請使用專案根目錄並列出相對路徑。'}
+  if($vendor -eq 'antigravity' -and $item.edit){
+   $targets=@(Get-AgyScope842 $info $item.files)
+   if($Approved -and (ConvertTo-Text81 $targets) -cne (ConvertTo-Text81 $item.targets)){throw '核准後檔案或規範已變動，請重新預覽。'}
+  }
   $deps=@()
   foreach($v in $item.after){if([int]$v -lt 1 -or [int]$v -ge $i){throw '前置工單請填本批較早工單的位置，從 1 開始。'};$deps+=[int]$v}
   $model=$item.model;$effort=$item.effort
@@ -27,6 +31,10 @@ function Start-Batch81($Request,[switch]$Preview,[switch]$Approved){
   Test-Model81 $model $effort
   if($item.edit -or $effort -in 'xhigh','max'){$must=$true}
   $list+=[pscustomobject]@{project=$info.project;repo=$info.scope;code=$code;title=[string]$item.title;details=[string]$item.details;after=$deps;edit=[bool]$item.edit;model=$model;effort=$effort;rulesHash=$info.fingerprint;selection=if($model){"$model $effort"}else{'CLI 預設'}}
+  if($vendor -eq 'antigravity' -and $item.edit){
+   $list[-1]|Add-Member NoteProperty files @($targets|ForEach-Object {$_.file})
+   $list[-1]|Add-Member NoteProperty targets $targets
+  }
  }
  if(!$Approved -and ($Preview -or $must)){
   $p=[pscustomobject]@{id='P-'+(New-Id81).Substring(0,8);key=New-Id81;limit=$limit;tickets=$list;owner=$owner;at=Get-Time81;state='draft'}
@@ -50,6 +58,10 @@ function Start-Review81($Sources,$Focus,$AutoFix){
   if($sourceItems.Count -eq 1 -and $t.state -ne 'review'){throw '單票審查需要待驗收票。'}
   if($members.Count -and ($t.project -ne $baseProject -or $t.scope -ne $baseRepo)){throw '交叉驗收須在同一專案與範圍內。'}
   $baseProject=$t.project;$baseRepo=$t.scope
+  if($vendor -eq 'antigravity' -and $t.edit){
+   Assert-AgyDelivery842 $t
+   $body+="`n$($t.id)　看板已核對下列寫入，請獨立檢查檔案、需求及測試限制。`n"+((Get-AgyReceipts842 $t) -join "`n")
+  }
   $body+="`n`n$($t.id)　$($t.details)`n工作回報（僅供比對）`n$($t.result)`n$($t.evidence)"
   $members+=$t.id
  }
@@ -76,11 +88,12 @@ function Send-Again81($T,$Text,[switch]$Retry){
   $T.reply.delivery='forwarded'
  }elseif($T.state -eq 'ask' -and $T.question -and !$T.reply){throw '請等右欄使用者作答，不可代答。'}
  $T.message=Limit-Text81 $Text 12000
+ if($T.approval842){$T.reviewReason842=''}
  $T.state='queued';$T.owner=$owner;$T.question='';$T.audit='';$T.lastError=''
  Add-Event81 $T '迪西' dispatch $T.message
 }
 function Get-Report81($T){
- [ordered]@{id=$T.id;code=$T.code;title=$T.title;state=$T.state;rev=$T.rev;requirements=$T.details;thread=$T.thread;chat_cwd=$T.cwd;scope_dir=$T.scopeDir;project_rules=$T.rules;after=$T.after;progress=$T.summary;question=$T.question;reply=$T.reply;result=$T.result;evidence=$T.evidence;role=$T.role;model=$T.usedModel;effort=$T.usedEffort;access=if($T.edit){'edit'}else{'read-only'};claimed=$T.claims;changes=@($T.changes|Select-Object file,plus,minus);transcript=$T.trail;audit=$T.audit;reviewSources=$T.sources;fixes=$T.attempts;error=$T.lastError;tokens=$T.tokens}
+ [ordered]@{id=$T.id;code=$T.code;title=$T.title;state=$T.state;rev=$T.rev;requirements=$T.details;thread=$T.thread;chat_cwd=$T.cwd;scope_dir=$T.scopeDir;project_rules=$T.rules;after=$T.after;progress=$T.summary;question=$T.question;reply=$T.reply;result=$T.result;evidence=$T.evidence;role=$T.role;model=$T.usedModel;effort=$T.usedEffort;access=if($T.edit){'edit'}else{'read-only'};claimed=$T.claims;changes=@($T.changes|Select-Object file,plus,minus,before,after,turn);review_reason=$T.reviewReason842;transcript=$T.trail;audit=$T.audit;reviewSources=$T.sources;fixes=$T.attempts;error=$T.lastError;tokens=$T.tokens}
 }
 function Get-Summary81($Project,$View){
  $rows=@($b.tasks|Where-Object {!$Project -or $_.project -eq $Project})
@@ -126,6 +139,15 @@ function Invoke-ManagerTool81($Name,$R,[bool]$Notice){
    $plan=$b.plans|Where-Object id -eq $R.plan_id|Select-Object -First 1
    if(!$plan -or $plan.state -ne 'approved' -or $plan.owner -ne $owner -or (Get-Time81)-$plan.at -gt 86400000){throw '方案未核准、已使用或已過期。'}
    $result=Start-Batch81 ([pscustomobject]@{tickets=$plan.tickets;parallel=$plan.limit}) -Approved
+   if($vendor -eq 'antigravity'){
+    for($i=0;$i -lt $plan.tickets.Count;$i++){
+     if(!$plan.tickets[$i].edit){continue}
+     $card=Get-Card81 $result.jobs[$i].id
+     $plan.tickets[$i]|Add-Member NoteProperty cardRef $card.ref
+     $card|Add-Member NoteProperty approval842 $plan.id
+     $card|Add-Member NoteProperty reviewReason842 ''
+    }
+   }
    $plan.state='launched';return $result
   }
   'dispatch_create'{
@@ -173,6 +195,15 @@ function Invoke-ManagerTool81($Name,$R,[bool]$Notice){
    if($R.state -notin 'ask','blocked','review','done','cancelled'){throw '請以原工作對話續接。'}
    if(!$t.legacy -and $R.state -eq 'done'){
     if($t.state -ne 'review' -or !$t.thread -or !$R.evidence -or $t.audit -in 'return','blocked' -or ($t.audit -ne 'pass' -and !$R.review_reason)){throw '需待驗收、實際證據及獨立審查通過或免審理由。'}
+    if($vendor -eq 'antigravity' -and $t.edit){
+     Assert-AgyDelivery842 $t
+     if($R.evidence -isnot [string] -or !(Limit-Text81 $R.evidence)){throw '需要經理核對的證據。'}
+     if($t.audit -ne 'pass'){
+      if($R.review_reason -isnot [string] -or !(Limit-Text81 $R.review_reason)){throw '未啟動獨立審查時須說明免審理由。'}
+      $t.reviewReason842=Limit-Text81 $R.review_reason 1000
+      $t.evidence+="`n經理免審理由　$($t.reviewReason842)"
+     }
+    }
    }
    if($t.state -eq 'ask' -and $R.state -ne 'cancelled' -and !$t.legacy){throw '收到答案後請轉交原對話。'}
    if($R.state -eq 'review' -and !$t.legacy -and $t.state -ne 'review'){throw '僅工作對話可以提交驗收。'}

@@ -11,11 +11,11 @@ const hash841=location.hash.replace(/^#agy-/,'#')
 const $=s=>document.querySelector(s),embedded=desktop?query841.get('mode')!=='chat':hash841.startsWith('#term-'),token=desktop?'':hash841.slice(embedded?6:1)
 if(agy841){
  document.documentElement.classList.add('agy841')
- document.title='Antigravity Pixel Manager 8.4.1'
+ document.title='Antigravity Pixel Manager 8.4.2'
  const brand=$('.brand')
  for(const n of brand.childNodes)if(n.nodeType===3)n.textContent=n.textContent.replace('Claude','Antigravity')
  $('#left strong').textContent='Antigravity CLI'
- $('#miniBar strong').textContent='Antigravity 8.4.1'
+ $('#miniBar strong').textContent='Antigravity 8.4.2'
 }
 if(!desktop&&!/^[0-9a-f]{64}$/.test(token)){
  document.body.textContent='找不到工作階段，請回 PowerShell 啟動經理。'
@@ -703,7 +703,7 @@ async function mini(on){
   try{
    pip=await documentPictureInPicture.requestWindow({width:462,height:370})
    const w=pip,doc=w.document
-   doc.title='Pixel Manager 8.4.1'
+   doc.title='Pixel Manager 8.4.2'
    doc.body.style.cssText='margin:0;background:#0c151f;color:#e7f1ff;font:15px system-ui;text-align:center'
    const cv=doc.createElement('canvas'),ctx=cv.getContext('2d'),badge=doc.createElement('p'),back=doc.createElement('button')
    cv.style.cssText='display:block;width:100%;height:calc(100vh - 96px);object-fit:contain'
@@ -1186,7 +1186,7 @@ function open84(){
 }
 panel84.addEventListener('close',()=>{(origin84?.isConnected?origin84:$('#right')).focus()})
 function render84(){
- const d=latest84||{current:'8.4.1',status:'讀取中…',checking:true}
+ const d=latest84||{current:'8.4.2',status:'讀取中…',checking:true}
  const key=JSON.stringify([d,issue84])
  if(model84===key)return
  model84=key
@@ -1490,7 +1490,7 @@ function sync83(st){
 
 
 
-// 8.4.1 • Room coordinates are shared by both engines. +X is east, -Z is north.
+// 8.4.2 • Room coordinates are shared by both engines. +X is east, -Z is north.
 // Each workstation has a local origin at the chair, with +Z towards the desk.
 window.PM81.space831=(()=>{
  const {sin,cos,PI,tan,atan2}=Math

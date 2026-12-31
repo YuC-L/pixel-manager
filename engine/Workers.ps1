@@ -28,6 +28,10 @@ function Get-AgyRestricted841($Role,$Box,$Side,$Notice){
  }elseif($Role -eq 'native'){
   # Keep MCP under interactive review, including newly added or previously trusted servers.
   $ask+='mcp(*)'
+ }elseif($Role -eq 'edit'){
+  if(!$Box -or $Side -or $Notice){throw '修改工作通道不符。'}
+  $server=Get-AgyServerName841 $Box
+  $allow=@("mcp($server/dispatch_claim_files)","mcp($server/dispatch_edit_file)")
  }elseif($Role -eq 'manager'){
   $server=Get-AgyServerName841 $Box
   if($server -cnotmatch '^pixel[a-f0-9]{12}\z'){throw 'Antigravity 看板工具識別碼無效。'}
@@ -39,7 +43,7 @@ function Get-AgyRestricted841($Role,$Box,$Side,$Notice){
    $allow+="mcp($server/$name)"
   }
   if(!$allow.Count){throw '無法核對 Antigravity 看板工具。'}
- }else{throw 'Antigravity 工單僅支援唯讀。'}
+ }else{throw '未知的工作角色。'}
  $mode=if($Role -eq 'read'){'plan'}else{''}
  $settings=@{agentMode=$mode;toolPermission='request-review';allowNonWorkspaceAccess=$false;permissions=@{allow=$allow;deny=$deny;ask=$ask}}
  '--settings';(ConvertTo-Text81 $settings)
@@ -77,11 +81,20 @@ function Get-ModelArgs81($Choice){
  if($Choice.effort){if($vendor -eq 'codex'){'-c';('model_reasoning_effort="'+$Choice.effort+'"')}else{'--effort';$Choice.effort}}
 }
 function Get-WorkPrompt81($T){
- if($vendor -eq 'antigravity' -and $T.edit){throw 'Antigravity 工單僅支援唯讀。'}
+ if($vendor -eq 'antigravity' -and $T.edit){
+  if($T.owner -ne $owner -or $T.archived -or $T.state -ne 'queued'){throw '尚未核准或工單無法啟動。'}
+  $approval=Get-AgyApproval842 $T
+ }
  $info=Get-Project81 $T.project $T.scope
  if(!(Test-Same81 $info.folder $T.cwd) -or $info.fingerprint -ne $T.rulesHash){throw '專案位置或規範變更，暫停工作。'}
  $policy=if($T.edit){'本票已核准專案內的指定修改。僅可用 dispatch_claim_files 先登記相對路徑，接著用 dispatch_edit_file 做精確的 UTF-8 文字替換。有衝突先暫停。'}else{'只讀，不能改任何檔案。'}
- if($vendor -eq 'antigravity'){$policy+='只用內建檢視與搜尋讀取指定範圍，不執行命令、不呼叫 MCP 或網路工具、不另建計畫檔。受限時請說明未完成項目。'}
+ if($vendor -eq 'antigravity'){
+  $policy+='只用內建檢視與搜尋讀取指定範圍。不得直接寫檔、執行命令、呼叫網路工具或另建計畫檔。'
+  if($T.edit){
+   $policy+="`n僅允許本次 pixel 工具的 dispatch_claim_files 和 dispatch_edit_file。核准路徑如下，請核對各層規範後再操作。新檔須在現有目錄，old_text 使用空字串。`n"+($approval.files -join "`n")
+   $policy+="`n歷次修改路徑：$(@($T.changes.file|Sort-Object -Unique) -join '、')。證據逐一列出所有已改相對路徑、實際驗證與未測項目。工具失敗、無實質修改或範圍不足時回受阻，不可宣稱成功。"
+  }else{$policy+='不可呼叫 MCP。受限時請說明未完成項目。'}
+ }
  $format=if($T.qa){'你是獨立審查員拉拉。驗證報告與實際資料。首行限「## 審查通過」「## 退回修正」「## 受阻」。'}else{'你是獨立工作對話小波。自行決定專業角色。首行限「## 待確認」「## 待驗收」「## 受阻」。要求先詢問時，只能先回待確認及完整問題，收到經理轉達後才繼續。'}
  $rules=@($info.projectRules|ForEach-Object {"$($_.path)`n$($_.text)"}) -join "`n"
  $mem=@($b.memories|Where-Object {$_.project -eq $T.project -and (!$_.scope -or $_.scope -eq $T.scope)}|ForEach-Object {$_.text}) -join '、'
@@ -155,6 +168,7 @@ function Start-Call81($T,$Turn){
  }catch{Close-AgyBox841 $box;throw}
  try{
   $job=[pscustomobject]@{key=$ident;side83=$Turn.side83;turn83=$Turn.turn83;cycle83=$Turn.cycle83;card=$T.id;role=$role;notice=$notice;box=$box;cwd=$cwd;expected=$expected;observed='';proc=$proc;line=$proc.StandardOutput.ReadLineAsync();err=$proc.StandardError.ReadToEndAsync();final='';count=$null;error='';at=Get-Time81;success=$false;seen=0}
+  if($role -eq 'edit' -and $vendor -eq 'antigravity'){$job|Add-Member NoteProperty editFailure842 ''}
   Write-Input81 $proc $prompt;$proc.StandardInput.Close()
   $jobs[$ident]=$job
   if($T){
@@ -242,6 +256,9 @@ function Complete-Ticket81($T,$J){
  $T.reply=$null
  if($T.qa){
   if($status -notin 'pass','return' -or !$T.evidence){$status='blocked'}
+  if($vendor -eq 'antigravity' -and $status -eq 'pass'){
+   foreach($id in $T.sources){Assert-AgyDelivery842 (Get-Card81 $id)}
+  }
   $T.audit=$status;$T.state=if($status -eq 'blocked'){'blocked'}else{'done'}
   Add-Event81 $T '拉拉' $status $summary
   foreach($id in $T.sources){
@@ -255,6 +272,10 @@ function Complete-Ticket81($T,$J){
   }
  }else{
   if($status -notin 'review','ask','blocked' -or ($status -eq 'ask' -and !$question)){$status='blocked'}
+  if($vendor -eq 'antigravity' -and $T.edit -and $status -eq 'review'){
+   Assert-AgyDelivery842 $T
+   $T.evidence+="`n看板核對寫入紀錄`n"+((Get-AgyReceipts842 $T) -join "`n")
+  }
   $T.state=$status;$T.question=if($status -in 'blocked','ask'){$question}else{''}
   $scene=if($T.question){'ask'}else{'review'}
   Add-Event81 $T '小波' $scene $summary
@@ -303,6 +324,7 @@ function Update-Calls81{
   $t=if($j.card){Get-Card81 $j.card}
   try{
    if($j.error){throw $j.error}
+   if($j.editFailure842){throw $j.editFailure842}
    if($p.ExitCode -ne 0 -or !$j.success -or !$j.observed){
     $why=if($j.err.IsCompleted){Limit-Text81 $j.err.Result 360}else{''}
     throw "CLI 結束碼 $($p.ExitCode)，未取得可驗證的完整回合。$why"

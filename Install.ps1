@@ -6,7 +6,7 @@ param(
  [string]$CodexPath,
  [string]$ClaudePath,
  [string]$ModuleRoot,
- [ValidateSet('Ask','Keep','Remove','Purge','KeepLatest834','ClearAll834','KeepLatest84','ClearAll84','KeepLatest841','ClearAll841')][string]$Cleanup,
+ [ValidateSet('Ask','Keep','Remove','Purge','KeepLatest834','ClearAll834','KeepLatest84','ClearAll84','KeepLatest841','ClearAll841','KeepLatest842','ClearAll842')][string]$Cleanup,
  [switch]$Remove,
  [switch]$CheckOnly,
  [switch]$TerminalOnly,
@@ -42,10 +42,10 @@ function Read-PixelCleanup834 {
  Write-Host '  1  全部保留　（Enter 預設）'
  Write-Host '  2  移除選取的舊版，保留備份'
  Write-Host '  3  移除選取的舊版，再逐組清理舊版備份'
- Write-Host '  4  同版備份　只保留最新一組 8.4.1 備份' -ForegroundColor Green
+ Write-Host '  4  同版備份　只保留最新一組 8.4.2 備份' -ForegroundColor Green
  Write-Host '  5  同版備份　全部清除，包含最新一組' -ForegroundColor Yellow
  Write-Host '  Q  取消整次安裝'
- Write-Host '選 4 或 5 只清理本次模組目錄中可核對的 8.4.1 備份。每組含原模組與同批設定備份。8.4.0 備份會保留。'
+ Write-Host '選 4 或 5 只清理本次模組目錄中可核對的 8.4.2 備份。每組含原模組與同批設定備份。8.4.0 與 8.4.1 備份會保留。'
  Write-Host '同版更新若有新備份，也會一起計算。安裝校驗後會列出路徑，永久刪除前再確認。'
  Write-Host '選 2 或 3 處理較舊版本，不清除 8.3.4 及更新版本的備份。所有選項都保留現用模組、專案、工單及對話。'
  while($true){
@@ -55,8 +55,8 @@ function Read-PixelCleanup834 {
    '1' {return 'Keep'}
    '2' {return 'Remove'}
    '3' {return 'Purge'}
-   '4' {return 'KeepLatest841'}
-   '5' {return 'ClearAll841'}
+   '4' {return 'KeepLatest842'}
+   '5' {return 'ClearAll842'}
    'Q' {return 'Cancel'}
    default {Write-Warning '輸入無效。請重新選擇，或輸入 Q 取消安裝。'}
   }
@@ -64,14 +64,14 @@ function Read-PixelCleanup834 {
 }
 $cleanupDir=Join-Path $PSScriptRoot 'Remove-Older'
 $integrity834=@{
- 'Review-PixelBackups834.ps1'='2797d418e256e7f5027180a55b6f07ccaf32d54b8c287be3382b0725242b3300'
+ 'Review-PixelBackups834.ps1'='7cc3ec33ca1874576ec5e11028979dd9cb8445c67ae5e683c163489472c9483f'
  'Legacy.json'='548a9a7ac493f0bfc942742ad7488d1365b9c91fa497a8e428455ba1d4f1bf7b'
- 'Remove-Older.ps1'='fd0b4cf8a7878276d3c23d75901fb55296af619a8695b7b28f8a01083048e6ff'
- 'Clear-PixelBackups.ps1'='654a4981bcb024a52193d0bdba388cb54e35544b16f8afec41a9f933088b5517'
+ 'Remove-Older.ps1'='67b085046c7e59ca73d136b13a2b74c25f18dda2ae330d55cfce9263063744b3'
+ 'Clear-PixelBackups.ps1'='9b72fcfe15e5992c7a0b61c7b90d36462325d1f7faa031c393a0855fcc73864b'
 }
 function Assert-PixelTools834 {
  if(![IO.Directory]::Exists($cleanupDir) -or ((Get-Item -LiteralPath $cleanupDir -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)){
-  throw '找不到完整清理工具，請重新解壓縮 8.4.1 整合版。'
+  throw '找不到完整清理工具，請重新解壓縮 8.4.2 整合版。'
  }
  foreach($file in $integrity834.Keys){
   $path=Join-Path $cleanupDir $file
@@ -82,7 +82,7 @@ function Assert-PixelTools834 {
 }
 function Test-PixelDeployment834 {
  if(![IO.Directory]::Exists($target) -or ![IO.File]::Exists($cfgFile)){return $false}
- if(((Get-Item -LiteralPath $target -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -or (Get-PixelVersion834 $target) -ne [version]'8.4.1'){return $false}
+ if(((Get-Item -LiteralPath $target -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -or (Get-PixelVersion834 $target) -ne [version]'8.4.2'){return $false}
  if([IO.File]::ReadAllText($cfgFile) -cne $configJson){return $false}
  foreach($key in $deployment.Keys){
   $file=Join-Path $target $key
@@ -93,16 +93,16 @@ function Test-PixelDeployment834 {
 function Invoke-PixelCleanup834 {
  if($Cleanup -eq 'Keep'){Write-Host '依選擇保留舊版及備份。';return}
  Assert-PixelTools834
- if(!(Test-PixelDeployment834)){throw '8.4.1 的安裝內容或設定有變動，未啟動清理。'}
+ if(!(Test-PixelDeployment834)){throw '8.4.2 的安裝內容或設定有變動，未啟動清理。'}
  Write-Host ''
- if($Cleanup -in 'KeepLatest834','ClearAll834','KeepLatest84','ClearAll84','KeepLatest841','ClearAll841'){
-  $policy=if($Cleanup -in 'KeepLatest834','KeepLatest84','KeepLatest841'){'KeepLatest'}else{'ClearAll'}
+ if($Cleanup -in 'KeepLatest834','ClearAll834','KeepLatest84','ClearAll84','KeepLatest841','ClearAll841','KeepLatest842','ClearAll842'){
+  $policy=if($Cleanup -in 'KeepLatest834','KeepLatest84','KeepLatest841','KeepLatest842'){'KeepLatest'}else{'ClearAll'}
   Write-Host '已通過安裝校驗。若要先試用再清理，請在確認時按 Enter。'
-  & (Join-Path $cleanupDir 'Review-PixelBackups834.ps1') -Version84:($Cleanup -in 'KeepLatest84','ClearAll84') -Version841:($Cleanup -in 'KeepLatest841','ClearAll841') -Retention $policy -ModuleRoot $ModuleRoot -Purge
+  & (Join-Path $cleanupDir 'Review-PixelBackups834.ps1') -Version84:($Cleanup -in 'KeepLatest84','ClearAll84') -Version841:($Cleanup -in 'KeepLatest841','ClearAll841') -Version842:($Cleanup -in 'KeepLatest842','ClearAll842') -Retention $policy -ModuleRoot $ModuleRoot -Purge
   return
  }
  Write-Host '清理舊版　｜　先移除仍在安裝位置的其他舊版' -ForegroundColor Cyan
- Write-Host '安裝檔已核對，尚未測試登入和視窗。想先試用 8.4.1 可取消清理，稍後再單獨執行。'
+ Write-Host '安裝檔已核對，尚未測試登入和視窗。想先試用 8.4.2 可取消清理，稍後再單獨執行。'
  if($prior){Write-Host '本次升級取代的模組已備份，不需要再移除一次。'}
  $report=@(& (Join-Path $cleanupDir 'Remove-Older.ps1') -ModuleRoot $ModuleRoot -Remove -PassThru)
  if($report.Count -ne 1 -or $report[0] -notin 'None','Completed'){
@@ -111,7 +111,7 @@ function Invoke-PixelCleanup834 {
  }
  if($Cleanup -eq 'Remove'){Write-Host '備份已保留，沒有永久刪除。';return}
  Assert-PixelTools834
- if(!(Test-PixelDeployment834)){throw '8.4.1 的安裝內容或設定有變動，未執行永久清理。'}
+ if(!(Test-PixelDeployment834)){throw '8.4.2 的安裝內容或設定有變動，未執行永久清理。'}
  Write-Host ''
  Write-Host '清理備份　｜　請重新核對編號、路徑及容量' -ForegroundColor Cyan
  Write-Host '選取後再輸入畫面指定的 DELETE 加組數，才會永久刪除。直接按 Enter 會保留備份。'
@@ -140,7 +140,7 @@ if(Test-Path -LiteralPath $target){
  $item=Get-Item -LiteralPath $target -Force
  if(!$item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or !(Test-Path -LiteralPath (Join-Path $target $mark))){throw '目的地已有其他資料，已保留。'}
  $installedVersion=Get-PixelVersion834 $target
- if($installedVersion -gt [version]'8.4.1'){throw "已安裝 $installedVersion，這個安裝包不會降版或移除較新版。"}
+ if($installedVersion -gt [version]'8.4.2'){throw "已安裝 $installedVersion，這個安裝包不會降版或移除較新版。"}
 }
 $tag=Get-Date -Format 'yyyyMMdd-HHmmss-ffff'
 $backup=Join-Path $ModuleRoot ("PM81-backup-"+$tag)
@@ -153,7 +153,7 @@ if($Remove){
  }
  return
 }
-Write-Host 'Pixel Manager 8.4.1   /   PowerShell + WebView2   /   GitHub 自動更新（免 Token）　含同版備份管理' -ForegroundColor Cyan
+Write-Host 'Pixel Manager 8.4.2   /   PowerShell + WebView2   /   GitHub 自動更新（免 Token）　含同版備份管理' -ForegroundColor Cyan
 Write-Host '本安裝器不調整執行原則。公司電腦請先取得核准。'
 if($old.terminalOnly -and !$PSBoundParameters.ContainsKey('TerminalOnly')){$TerminalOnly=$true}
 if($old.theme -and !$PSBoundParameters.ContainsKey('Theme')){$Theme=$true}
@@ -224,8 +224,8 @@ foreach($p in $selected){
  if($existing -and $existing.Source -ne 'PixelManager81'){Write-Warning "$name 已有同名指令，安裝後請使用 PixelManager81\$name。若選擇移除舊版，可在安裝後核對舊啟動區塊。"}
 }
 $manifest=Join-Path $PSScriptRoot 'files.json'
-if((Get-FileHash -LiteralPath $manifest -Algorithm SHA256).Hash -ne '930d8a74fc74cff97af07b13af9aa429dbb579f1db70b75b030e787ff772be5f'){
- throw '安裝清單與 8.4.1 不符，未安裝或清理。請使用完整解壓縮的安裝包。'
+if((Get-FileHash -LiteralPath $manifest -Algorithm SHA256).Hash -ne 'c536ba36342f1b03ba03cbb66be36f627e218dadccec8fa758b2d2bc9e02669f'){
+ throw '安裝清單與 8.4.2 不符，未安裝或清理。請使用完整解壓縮的安裝包。'
 }
 $contents=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($manifest))
 $deployment=[ordered]@{}
@@ -254,11 +254,11 @@ if($CheckOnly){
 }
 if($Cleanup -eq 'Ask'){
  $choice834=Read-PixelCleanup834
- if($choice834 -notin 'Keep','Remove','Purge','KeepLatest834','ClearAll834','KeepLatest84','ClearAll84','KeepLatest841','ClearAll841'){Write-Host '已取消安裝。沒有變更程式或備份。';return}
+ if($choice834 -notin 'Keep','Remove','Purge','KeepLatest834','ClearAll834','KeepLatest84','ClearAll84','KeepLatest841','ClearAll841','KeepLatest842','ClearAll842'){Write-Host '已取消安裝。沒有變更程式或備份。';return}
  $Cleanup=$choice834
 }
 if($Cleanup -ne 'Keep'){Assert-PixelTools834}
-$reuse=($installedVersion -eq [version]'8.4.1') -and (Test-PixelDeployment834)
+$reuse=($installedVersion -eq [version]'8.4.2') -and (Test-PixelDeployment834)
 $stage=Join-Path $ModuleRoot "PM81-stage-$tag"
 $installLock84=$null;$swapped=$false;$prior=$false
 try{
@@ -303,15 +303,15 @@ try{
  throw
 }finally{if($installLock84){$installLock84.Dispose()}}
 if(!(Test-PixelDeployment834)){throw '安裝內容複檢未通過。未執行清理，請保留現有備份。'}
-if($reuse){Write-Host '現有 8.4.1 程式與設定一致，直接沿用，未新增模組或設定備份。' -ForegroundColor Green}
-else{Write-Host 'Pixel Manager 8.4.1 已安裝，程式與設定校驗通過。' -ForegroundColor Green}
+if($reuse){Write-Host '現有 8.4.2 程式與設定一致，直接沿用，未新增模組或設定備份。' -ForegroundColor Green}
+else{Write-Host 'Pixel Manager 8.4.2 已安裝，程式與設定校驗通過。' -ForegroundColor Green}
 if($prior){Write-Host "本次升級的原模組備份  $backup"}
 try{
  Invoke-PixelCleanup834
 }catch{
- Write-Warning "8.4.1 已安裝，清理未完成。請檢查上方結果。$($_.Exception.Message)"
- if($Cleanup -in 'KeepLatest834','ClearAll834','KeepLatest84','ClearAll84','KeepLatest841','ClearAll841'){
-  $flag=if($Cleanup -like '*841'){' -Version841'}elseif($Cleanup -like '*84'){' -Version84'}else{''}
+ Write-Warning "8.4.2 已安裝，清理未完成。請檢查上方結果。$($_.Exception.Message)"
+ if($Cleanup -in 'KeepLatest834','ClearAll834','KeepLatest84','ClearAll84','KeepLatest841','ClearAll841','KeepLatest842','ClearAll842'){
+  $flag=if($Cleanup -like '*842'){' -Version842'}elseif($Cleanup -like '*841'){' -Version841'}elseif($Cleanup -like '*84'){' -Version84'}else{''}
   Write-Host "可使用 Remove-Older\Review-PixelBackups834.ps1$flag 單獨核對同版備份，不必重裝。"
  }else{Write-Host '可從安裝包的 Remove-Older 資料夾單獨重新掃描，不必重裝。'}
 }

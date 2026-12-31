@@ -23,7 +23,7 @@
   throw 'Codex 本機服務未回應。'
  }
  try{
-  $params834=@{clientInfo=@{name='pixel_board';title='Pixel Manager';version='8.4.1'}}
+  $params834=@{clientInfo=@{name='pixel_board';title='Pixel Manager';version='8.4.2'}}
   if($Operation -ne 'catalog'){$params834.capabilities=@{experimentalApi=$true}}
   $init=Call-Server81 1 'initialize' $params834
   Write-Input81 $pr '{"method":"initialized"}'

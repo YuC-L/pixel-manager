@@ -34,6 +34,7 @@ function Get-Conflicts81{
  foreach($t in $open){
   $map=@{}
   foreach($m in [regex]::Matches($t.details+' '+$t.message,'[\w./\\-]+\.(js|py|ts|java|go|rs|cpp|cs|html|ps1|md|json|txt|vue|tsx|css|sql|yml|yaml|xml|ini|ipynb)\b','IgnoreCase')){$map[$m.Value.Replace('\','/').TrimStart('/')] = '需求提及'}
+  if($t.approval842){foreach($f in (Get-AgyApproval842 $t).files){$map[$f]='核准範圍'}}
   foreach($f in $t.changes){$map[$f.file]='本輪變更'}
   foreach($f in $t.claims){$map[$f]='已登記'}
   $table[$t.id]=$map
@@ -94,6 +95,7 @@ function Get-Detail81($T){
  if($T.reply){$items+=,@('已答覆',"$($T.reply.text)　$($T.reply.delivery)")}
  $items+=,@('專案規範',($T.rules -join "`n"))
  $items+=,@('證據與限制',$T.evidence)
+ if($T.approval842){$items+=,@('核准修改範圍',((Get-AgyApproval842 $T).files -join "`n"))}
  $items+=,@('修改登記',($T.claims -join "`n"))
  $items+=,@('回報資料夾',(Get-TaskPath81 $T))
  $items+=,@('版本',"第 $($T.round) 輪　rev $($T.rev)")
