@@ -1,0 +1,64 @@
+name: Verify Pixel Manager 8.4.3
+on:
+  push:
+    branches: ['automation/verify-publish-8.4.3']
+permissions:
+  contents: read
+concurrency: pixel-manager-release-843
+env:
+  REVISION: '5d2ff156fda89cdb406ab9028ff2759f7e7aef2b'
+  MANIFEST_SUM: 'f772362fba70ca7979b79d87b59d2aca43122af759e81d2b03e8a05b1f90ef22'
+  POWERSHELL_TELEMETRY_OPTOUT: '1'
+jobs:
+  windows:
+    if: github.repository == 'YuC-L/pixel-manager'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Fetch reviewed content
+        run: |
+          git init -q
+          git -c core.autocrlf=false fetch --no-tags --depth=1 https://github.com/YuC-L/pixel-manager.git $env:REVISION
+          if($LASTEXITCODE){throw 'Fetch failed'}
+          git -c core.autocrlf=false checkout --detach FETCH_HEAD
+          if($LASTEXITCODE -or (git rev-parse HEAD) -ne $env:REVISION){throw 'Checkout mismatch'}
+          if((Get-FileHash SHA256SUMS.txt).Hash -ne $env:MANIFEST_SUM){throw 'Unexpected package manifest'}
+          if($PSVersionTable.PSVersion.ToString() -notlike '5.1.*'){throw 'Windows PowerShell 5.1 required'}
+          Get-ChildItem -Recurse -File -Include *.ps1,*.psm1,*.psd1 | ForEach-Object {
+            $t=$null;$e=$null
+            $null=[Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$t,[ref]$e)
+            if($e){throw ($e | Out-String)}
+          }
+      - name: Verify hashes and build the complete package
+        run: |
+          .\tools\Build-Release.ps1 -OutputDirectory "$env:RUNNER_TEMP\dist"
+      - name: Verify offline updater
+        run: .\tests\Test-Updates.ps1
+      - name: Verify HTTP client with mock transport
+        run: .\tests\Test-PublicHttp.ps1
+      - name: Verify model and effort handling
+        run: .\tests\Test-Effort.ps1
+      - name: Test approvals, file edits, MCP processes, reviews and synthetic worker streams
+        run: .\tests\Test-Antigravity.ps1
+      - name: Manager state, pending feedback and handoff
+        run: .\tests\Test-Manager843.ps1
+      - name: Desktop sessions, manager identity and usage
+        run: .\tests\Test-Session843.ps1
+      - name: Cleanup receipts, refusal and partial failures
+        run: .\tests\Test-Cleanup843.ps1
+      - name: Verify Codex and Claude installation with inert placeholders
+        run: |
+          $moduleRoot="$env:RUNNER_TEMP\modules"
+          $root="$env:RUNNER_TEMP\Trial workspace"
+          $codex="$env:RUNNER_TEMP\codex.exe"
+          $claude="$env:RUNNER_TEMP\claude.exe"
+          [IO.File]::WriteAllText($codex, 'fixture')
+          [IO.File]::WriteAllText($claude, 'fixture')
+          .\Install.ps1 -Edition Both -Root $root -ModuleRoot $moduleRoot -CodexPath $codex -ClaudePath $claude -Cleanup Keep
+          Import-Module "$moduleRoot\PixelManager81\PixelManager81.psd1" -Force
+          if((Get-Module PixelManager81).Version -ne [version]'8.4.3'){throw 'Wrong module version'}
+          if((PixelManager81\cx -Manager -Paths).Tasks -ne "$root\manager-task"){throw 'Wrong Codex path'}
+          if((PixelManager81\ccx -Manager -Paths).Tasks -ne "$root\manager-task\Claude"){throw 'Wrong Claude path'}
