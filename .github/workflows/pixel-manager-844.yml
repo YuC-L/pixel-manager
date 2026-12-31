@@ -6,7 +6,7 @@ permissions:
   contents: read
 concurrency: pixel-manager-release-844
 env:
-  REVISION: 'd09251968a2c5d0e6ab49800dc7aa8f440daec3b'
+  REVISION: '4ac67235a8c4f48e5a2a0eb67ac7d853ae151faf'
   MANIFEST_SUM: 'f772362fba70ca7979b79d87b59d2aca43122af759e81d2b03e8a05b1f90ef22'
   POWERSHELL_TELEMETRY_OPTOUT: '1'
 jobs:
@@ -83,7 +83,7 @@ jobs:
            if($state.step -eq 'focus'){
             $pt=$resp|ConvertFrom-Json
             Write-Host "WebView2 $runtimeVersion focus=$($pt.active) paste=$($state.nativePaste843) target=$($pt.x),$($pt.y)"
-            if(!$state.nativePaste843 -or !$pt.x){throw 'Missing paste integration'}
+            if(!$state.nativePaste843 -or !$pt.x -or !$pt.active){throw 'Missing paste integration'}
             $state.x=$pt.x;$state.y=$pt.y
             [Windows.Forms.Clipboard]::SetText('abc')
             Send-Input844 'dispatchMouseEvent' @{type='mousePressed';x=$pt.x;y=$pt.y;button='right';buttons=2;clickCount=1}
@@ -94,8 +94,8 @@ jobs:
             $state.step='release';return
            }
            if($state.step -eq 'release' -and $state.typed -eq 1 -and $state.screen -eq 'draft'){
-            if(!$state.menu){Write-Host 'FALLBACK observed'}
-            Write-Host 'Paste of abc with no Enter; draft detected'
+            if(!$state.menu){throw 'Expected native paste command'}
+            Write-Host 'Native paste of abc with no Enter; draft detected'
             $state.step='erase';$state.nextKey=1
            }
            if($state.step -eq 'erase' -and $state.typed -eq $state.nextKey -and $state.nextKey -lt 4){
@@ -116,8 +116,8 @@ jobs:
           $state.empty=$state.marker+'Ask Codex to do anything'+[char]27+'[3G'
           '@
           $c=$c.Substring(0,$c.IndexOf('function Update-View813{'))+$sim+[Environment]::NewLine+$c.Substring($c.IndexOf('$phase=''environment'''))
-          $c=$c.Replace('$state.input=$reader.ReadLineAsync()','$null=$true').Replace('$Event.SelectedCommandId=$command.CommandId','$Event.SelectedCommandId=$command.CommandId;$state.menu=$true').Replace("catch{Set-ViewError813 'pump'","catch{Write-Host (`$_|Out-String);Set-ViewError813 'pump'")
-          $c=$c.Replace('try{Select-TerminalPaste843 $s $e}catch{$e.Handled=$true}', 'try{Write-Host "Menu target editable=$($e.ContextMenuTarget.IsEditable), main=$($e.ContextMenuTarget.IsRequestedForMainFrame), armed=$([bool]$state.pasteGesture843) page=$($e.ContextMenuTarget.PageUri) frame=$($e.ContextMenuTarget.FrameUri) kind=$($e.ContextMenuTarget.Kind) commands=$($e.MenuItems.Name)";Select-TerminalPaste843 $s $e}catch{Write-Host ($_|Out-String);$e.Handled=$true}')
+          $c=$c.Replace('$state.input=$reader.ReadLineAsync()','$null=$true').Replace('$Event.SelectedCommandId=$command.CommandId','$Event.SelectedCommandId=$command.CommandId;$state.menu=$true;Write-Host "Selected the native Paste command"').Replace("catch{Set-ViewError813 'pump'","catch{Write-Host (`$_|Out-String);Set-ViewError813 'pump'")
+          $c=$c.Replace('try{Select-TerminalPaste843 $s $e}catch{$e.Handled=$true}', 'try{Write-Host "Menu target editable=$($e.ContextMenuTarget.IsEditable), main=$($e.ContextMenuTarget.IsRequestedForMainFrame), armed=$([bool]$state.pasteGesture843) page=$($e.ContextMenuTarget.PageUri) frame=$($e.ContextMenuTarget.FrameUri) kind=$($e.ContextMenuTarget.Kind) unframed=$($state.unframed844)";Select-TerminalPaste843 $s $e}catch{Write-Host ($_|Out-String);$e.Handled=$true}')
           $c+="`r`n"+'if(!$state.ok){throw "Incomplete desktop test"}'
           [IO.File]::WriteAllText($src,$c,[Text.UTF8Encoding]::new($true))
           & powershell.exe -NoProfile -STA -File $src -Vendor codex
