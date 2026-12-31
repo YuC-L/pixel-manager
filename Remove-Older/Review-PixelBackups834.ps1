@@ -1,7 +1,7 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-  核對 Pixel Manager 同版備份。-Version843 只處理 8.4.3，-Version842 只處理 8.4.2，-Version841 只處理 8.4.1，-Version84 只處理 8.4.0，未指定版本時只處理 8.3.4。預設只顯示預覽。
+  核對 Pixel Manager 同版備份。-Version844 只處理 8.4.4，-Version843 只處理 8.4.3，-Version842 只處理 8.4.2，-Version841 只處理 8.4.1，-Version84 只處理 8.4.0，未指定版本時只處理 8.3.4。預設只顯示預覽。
 .DESCRIPTION
   先關閉經理。每組必須有原版模組和同一時間代碼的設定備份。
   -ModuleRoot 指定安裝時的 Modules 完整路徑，省略則檢查使用者的標準位置。
@@ -18,16 +18,23 @@ param(
  [switch]$Version841,
  [switch]$Version842,
  [switch]$Version843,
+ [switch]$Version844,
  [string]$ModuleRoot,
  [ValidateSet('Manual','KeepLatest','ClearAll')][string]$Retention='Manual'
 )
-if(($Version843 -and ($Version84 -or $Version841 -or $Version842)) -or ($Version84 -and $Version841) -or ($Version842 -and ($Version84 -or $Version841))){throw '每次只能選取一個版本。'}
+if(@($Version84,$Version841,$Version842,$Version843,$Version844 | Where-Object {$_}).Count -gt 1){throw '每次只能選取一個版本。'}
 if($IncludeLatest -and $Retention -ne 'Manual'){throw '-IncludeLatest 僅供手動選取時使用。'}
 $protectNewest=($Retention -eq 'KeepLatest' -or ($Retention -eq 'Manual' -and !$IncludeLatest))
 $ErrorActionPreference='Stop'
 if($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage'){throw '目前的 PowerShell 環境不支援此工具。'}
 $utf8=[Text.UTF8Encoding]::new($false,$true)
 $choices=[Collections.Generic.List[object]]::new()
+$build844=@{
+ 'f7b13a6545d00d98b7ef901ece80bf6152b0c581eb85c1eece18c7c3318ca9ad'='Codex'
+ 'da87cb8a35245eaf34fba3faa3ef95b79b7dce07c3bd0701216cec6b76748ff5'='Claude'
+ '12449e9b503e650757babbd828e3339905fd1422f2eb169908278a47c12ae722'='Both'
+ '9f366faf493bee65e33ed39529e4e5963c9bc0f125b8e525ff0892f292e1e8b7'='Terminal'
+}
 $build843=@{
  'eac1fca5f03244777c166e2ba151b9ee30d1eca332442f224cec40292caf53cc'='Codex'
  '4fd406bf94b01b97d1f4f0765b797d482638d6b3dd79c36d82341e83ee6553b8'='Claude'
@@ -186,7 +193,8 @@ function Get-Pm834Layout($Snap,[switch]$Active){
  [Array]::Sort($names,[StringComparer]::Ordinal)
  $lines=foreach($k in $names){"$k=$($Snap.Hash[$k])"}
  $sig=Get-BytesHash $utf8.GetBytes(($lines -join "`n"))
- if($build843.ContainsKey($sig)){$version='8.4.3';$layout=$build843[$sig]}
+ if($build844.ContainsKey($sig)){$version='8.4.4';$layout=$build844[$sig]}
+ elseif($build843.ContainsKey($sig)){$version='8.4.3';$layout=$build843[$sig]}
  elseif($build842.ContainsKey($sig)){$version='8.4.2';$layout=$build842[$sig]}
  elseif($build841.ContainsKey($sig)){$version='8.4.1';$layout=$build841[$sig]}
  elseif($build84.ContainsKey($sig)){$version='8.4.0';$layout=$build84[$sig]}
@@ -209,7 +217,7 @@ function Assert-Pm834Config($Snap,[string]$Layout){
  $fields=@($cfg.PSObject.Properties.Name)
  # Auto-updates preserve legacy six-field settings. 8.4.1 and later can include agy.exe.
  $cli=@{codex='codex.exe';claude='claude.exe'}
- if($edition84 -in '8.4.1','8.4.2','8.4.3' -and $fields -ccontains 'antigravity'){$cli.antigravity='agy.exe'}
+ if($edition84 -in '8.4.1','8.4.2','8.4.3','8.4.4' -and $fields -ccontains 'antigravity'){$cli.antigravity='agy.exe'}
  $allowed=@('root','version','theme','terminalOnly')+@($cli.Keys)
  if($fields.Count -ne $allowed.Count -or @($fields|Where-Object {$_ -cnotin $allowed}).Count -ne 0){throw '設定欄位不同'}
  foreach($field in $cli.Keys){
@@ -293,7 +301,7 @@ function Assert-Pm834Choice($entry){
  }
  Assert-Pm834Pair $entry $groups
 }
-$edition84=if($Version843){'8.4.3'}elseif($Version842){'8.4.2'}elseif($Version841){'8.4.1'}elseif($Version84){'8.4.0'}else{'8.3.4'}
+$edition84=if($Version844){'8.4.4'}elseif($Version843){'8.4.3'}elseif($Version842){'8.4.2'}elseif($Version841){'8.4.1'}elseif($Version84){'8.4.0'}else{'8.3.4'}
 Write-Host "Pixel Manager $edition84　｜　同版備份清理" -ForegroundColor Cyan
 if($onlyRoot){Write-Host "本次模組目錄　$onlyRoot"}
 Write-Host '每一組都包含原模組和同批設定備份。現用程式、現用設定、專案、工單和對話會保留。'

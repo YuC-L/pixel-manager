@@ -327,7 +327,7 @@ function Invoke-SelectedPlan($Plan){
  if(!$Restore){Write-Host "  備份  $($p.Archive)"}
 }
 
-Write-Host 'Pixel Manager 8.4.3  /  舊版本管理' -ForegroundColor Cyan
+Write-Host 'Pixel Manager 8.4.4  /  舊版本管理' -ForegroundColor Cyan
 if($Restore){Write-Host '僅列出本工具建立且可以安全還原的備份。'}else{
  Write-Host '保留 8.3.4 及之後的版本、登入、對話、工單、設定與專案。'
  Write-Host '舊程式將移入同層的 PM-retired 備份。舊啟動區塊只處理完整且未修改的版本。'

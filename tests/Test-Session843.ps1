@@ -23,7 +23,13 @@ foreach($vendor in 'codex','claude'){
  $b=[pscustomobject]@{round=1;seq=0;tasks=@();managerTokens=0;models=[pscustomobject]@{manager=$null;worker=$null;reviewer=$null}}
  $nativeMode=$true;$Resume=$false
  Initialize-Desktop834;Initialize-Session843
- Check843 ($b.desktopMode834 -ceq 'each' -and $b.managerDesktop843 -and !$b.reviewDesktop843) 'new board'
+ Check843 ($b.desktopMode834 -ceq 'each' -and $b.managerDesktop843 -is [bool] -and $b.managerDesktop843 -eq ($vendor -eq 'claude') -and !$b.reviewDesktop843) "$vendor new board defaults"
+ $fixture=@{sid=[guid]::NewGuid().ToString();total843=0}
+ $normal84=$true;$tty=@{ended=$true;code=0};$target=''
+ if($vendor -eq 'codex'){
+  Close-Manager843
+  Check843 (!$target) 'new Codex board does not open manager on exit'
+ }
  $batch=New-Id81
  $cards=@(foreach($n in 1..4){
   [pscustomobject]@{id="T0$n";ref=New-Id81;batch=$batch;state=if($n -eq 2){'ask'}else{'done'};thread=[guid]::NewGuid().ToString();qa=($n -eq 4)}
@@ -36,7 +42,7 @@ foreach($vendor in 'codex','claude'){
  Add-DesktopReady834 $cards[3]
  Check843 (!(Test-DesktopEligible834 $cards[0]) -and (Test-DesktopEligible834 $cards[3])) 'review opens independently'
  Initialize-Desktop834;Initialize-Session843
- Check843 ($b.desktopMode834 -ceq 'batch') 'existing board selection retained'
+ Check843 ($b.desktopMode834 -ceq 'batch' -and $b.managerDesktop843 -and $b.reviewDesktop843) 'existing board selections retained'
  $cards[1].state='done';Add-DesktopReady834 $cards[1]
  Check843 (@($cards|Where-Object {Test-DesktopEligible834 $_}).Count -eq 4) 'all eligible'
  Complete-Desktop834 $cards[0] $false (Get-DesktopError843 'currently open in another terminal')
@@ -58,7 +64,29 @@ foreach($vendor in 'codex','claude'){
   $blocked=$false;try{$null=Open-Manager843 $fixture.sid}catch{$blocked=$true}
   Check843 ($blocked -and !$target) 'never take over active native Claude'
  }
- $normal84=$true;$tty=@{ended=$true;code=0}
+ # The manual selection submits both checkboxes off. Only the manager can be re-enabled here.
+ $manual=[pscustomobject]@{op='desktopMode';value='manual';manager843=$false;review843=$false}
+ $null=Invoke-Board81 $manual
+ Initialize-Desktop834;Initialize-Session843
+ $prefs=Get-ManagerInfo843
+ Check843 ($b.desktopMode834 -ceq 'manual' -and !$prefs.auto -and !$prefs.review) 'manual opt-out survives initialization'
+ Check843 (@($cards|Where-Object {$_.desktop834.state -eq 'pending' -or (Test-DesktopEligible834 $_)}).Count -eq 0) 'manual cancels queued worker and review launches'
+ Close-Manager843
+ Check843 (!$target) 'explicit manager opt-out skips graceful native exit'
+ $bad=$false
+ try{$null=Invoke-Board81 ([pscustomobject]@{op='desktopMode';value='each';manager843='false';review843=$false})}catch{$bad=$_.Exception.Message -match '核對'}
+ Check843 ($bad -and !$b.managerDesktop843 -and $b.desktopMode834 -ceq 'manual') 'manager setting must be a boolean'
+ $manual.manager843=$true
+ $null=Invoke-Board81 $manual
+ Initialize-Desktop834;Initialize-Session843
+ $prefs=Get-ManagerInfo843
+ Check843 ($prefs.auto -and !$prefs.review -and $b.desktopMode834 -ceq 'manual') 'manual worker mode permits an explicit manager opt-in'
+ $tty.ended=$false;Close-Manager843
+ $tty.ended=$true;$tty.code=1;Close-Manager843
+ $tty.code=0;$normal84=$false;Close-Manager843
+ $normal84=$true;$relay83=$true;Close-Manager843
+ $relay83=$false
+ Check843 (!$target) 'unfinished, failed, abnormal and handoff exits never launch'
  Close-Manager843
  if($vendor -eq 'claude'){Check843 ($target -ceq "--desktop --resume $($fixture.sid)") 'open current Claude only on graceful exit'}
  else{Check843 ($target -ceq "codex://threads/$($fixture.sid)") 'open codex manager'}
@@ -79,5 +107,26 @@ foreach($vendor in 'codex','claude'){
  $reuse=Start-Review81 @($source) 'verify' 0
  Check843 ($reuse.reused -and $b.tasks.Count -eq 2) 'reuse exact review'
  $source.turn=2;Check843 ((Get-ReviewKey843 @('T11') 'verify') -cne $key) 'new delivery requires new review'
+ # Headless managers require an explicit /exit and an idle turn.
+ $nativeMode=$false;$target='';$managerId=$fixture.sid
+ $null=Invoke-Board81 @{op='quit'}
+ Close-Manager843
+ Check843 (!$target) 'ordinary board close does not launch the manager'
+ $null=Invoke-Board81 @{op='chat';value='/exit'}
+ $managerBusy=$true;Close-Manager843;$managerBusy=$false
+ Check843 (!$target) 'busy manager suppressed'
+ $mode.manager843=$false
+ $null=Invoke-Board81 $mode
+ Initialize-Desktop834;Initialize-Session843
+ $null=Invoke-Board81 @{op='chat';value='/exit'}
+ Close-Manager843
+ Check843 (!$target -and !$b.managerDesktop843 -and $b.reviewDesktop843) 'batch and review preferences do not override explicit manager opt-out'
+ $mode.manager843=$true
+ $null=Invoke-Board81 $mode
+ Close-Manager843
+ $expected=if($vendor -eq 'claude'){"--desktop --resume $managerId"}else{"codex://threads/$managerId"}
+ Check843 ($target -ceq $expected) 'explicit idle /exit sends only current manager'
+ $target='';Close-Manager843
+ Check843 (!$target) 'headless /exit one shot'
 }
 Write-Output "PASS $checks desktop, manager and usage checks"
