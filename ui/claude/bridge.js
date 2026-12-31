@@ -11,11 +11,11 @@ const hash841=location.hash.replace(/^#agy-/,'#')
 const $=s=>document.querySelector(s),embedded=desktop?query841.get('mode')!=='chat':hash841.startsWith('#term-'),token=desktop?'':hash841.slice(embedded?6:1)
 if(agy841){
  document.documentElement.classList.add('agy841')
- document.title='Antigravity Pixel Manager 8.4.3'
+ document.title='Antigravity Pixel Manager 8.4.4'
  const brand=$('.brand')
  for(const n of brand.childNodes)if(n.nodeType===3)n.textContent=n.textContent.replace('Claude','Antigravity')
  $('#left strong').textContent='Antigravity CLI'
- $('#miniBar strong').textContent='Antigravity 8.4.3'
+ $('#miniBar strong').textContent='Antigravity 8.4.4'
 }
 if(!desktop&&!/^[0-9a-f]{64}$/.test(token)){
  document.body.textContent='找不到工作階段，請回 PowerShell 啟動經理。'
@@ -700,16 +700,106 @@ async function info(txt,sections){
  }
  if(!d.open)d.showModal()
 }
+// Review targets are identified by immutable references, never by the printed card number.
+function cross844(){
+ const all=cache.past.filter(t=>['review','done'].includes(t.state)&&!t.archived&&!t.reviewOf&&!t.clearing&&t.check!=='running')
+ const groups=new Map(),chosen=new Set()
+ for(const t of all){
+  const key=JSON.stringify([t.project,t.scope||''])
+  if(!groups.has(key))groups.set(key,[])
+  groups.get(key).push(t)
+ }
+ const eligible=[...groups.values()].filter(g=>g.length>=2)
+ const {body,ok}=dialog834('交叉驗收','開始唯讀審查',false,async()=>{
+  const targets=deck.filter(t=>chosen.has(t.ref))
+  const text=memo.value.trim()
+  if(targets.length<2||targets.length>8||!text||text.length>900)throw Error('請選 2 至 8 張工單並核對重點。')
+  if(targets.some(t=>!cache.past.some(v=>v.ref===t.ref&&v.key===t.key&&v.rev===t.rev)))throw Error('工單已有變動，請關閉後重新選擇。')
+  return (await api({op:'cross',targets:targets.map(ref),focus:text})).message
+ })
+ body.className='pmReview844'
+ ok.disabled=true
+ if(!eligible.length){
+  body.append(item('p','請先準備同一專案、同一範圍的兩張待驗收或已完成原工單。已封存、審查中和 QA 卡不列入。','dim82'))
+  settings834.showModal();return
+ }
+ let deck=eligible.find(g=>g.includes(selected()))||eligible[0]
+ const head=item('div','','pmScope844'),scope=item('select'),total=item('b')
+ scope.setAttribute('aria-label','專案及範圍')
+ eligible.forEach((g,i)=>{
+  const opt=item('option',g[0].project+'　/　'+(g[0].scope||'根目錄'))
+  opt.value=i;opt.selected=g===deck;scope.append(opt)
+ })
+ head.append(scope,total)
+ const cards=item('div','','pmList844'),memo=item('textarea','','note82'),chips=item('div','','pmChips844')
+ memo.setAttribute('aria-label','審查重點');memo.maxLength=900;memo.rows=2;memo.placeholder='選用下方範例，或直接寫下要核對的問題。'
+ const presets=[['核對證據','只核對回報與證據是否一致，不擴大範圍。'],['對照需求','逐項比對原需求，指出缺漏並列出對應票號。'],['找出矛盾','只找出各份回報之間互相矛盾的結論。']]
+ memo.value=presets[0][1]
+ const refresh=()=>{
+  total.textContent='已選 '+chosen.size+' / 8'
+  ok.disabled=busy834||chosen.size<2||!memo.value.trim()
+  ok.textContent=chosen.size>=2?'送交拉拉審查 · '+chosen.size+' 張':'請至少選 2 張'
+  for(const c of cards.querySelectorAll('input'))c.disabled=!c.checked&&chosen.size>=8
+  Array.from(chips.children).forEach((b,i)=>b.setAttribute('aria-pressed',memo.value===presets[i][1]))
+ }
+ for(const [label,s] of presets)chips.append(action82(label,()=>{memo.value=s;refresh()}))
+ memo.oninput=refresh
+ function draw(){
+  chosen.clear();cards.replaceChildren()
+  for(const t of deck){
+   const row=item('label'),box=item('input'),id=item('code',t.id),title=item('span',t.title),label=item('small',t.state==='done'?'已完成':'待驗收')
+   box.type='checkbox';box.onchange=()=>{if(box.checked)chosen.add(t.ref);else chosen.delete(t.ref);refresh()}
+   row.append(box,id,title,label);row.title=t.code+' · '+t.title;cards.append(row)
+  }
+  refresh()
+ }
+ scope.onchange=()=>{deck=eligible[Number(scope.value)];draw()}
+ body.append(head,cards,item('strong','審查重點'),chips,memo,item('p','拉拉會以唯讀方式交叉核對原票。新開審查對話會使用額度。','dim82'))
+ draw();settings834.showModal();scope.focus()
+}
+function clickBox844(label,change,host){
+ const line=item('label','','pmAgree844'),box=item('input')
+ box.type='checkbox';box.checked=false;box.onchange=change
+ line.append(box,item('span',label));host.append(line);return box
+}
+function cleanupConsent844(t,p,host,change){
+ const extra=[]
+ if(t.state==='ask')extra.push(clickBox844('取消 '+t.id+' 的待答問題，不代為回答',change,host))
+ if(p.localOnly)extra.push(clickBox844('已核對 '+t.id+' 的帳號與路徑，只清理本機卡片和列出的文件',change,host))
+ return extra
+}
+function approval844(t,p,op){
+ return {accepted:true,action:op,ref:t.ref,cancelAsk:t.state==='ask',localOnly:!!p?.localOnly,files:p?.files?.length||0}
+}
+function quickRemove844(t,op){
+ const drop=op==='drop'
+ if(!drop&&!t.recycleOK)throw Error('請先完成工單，並關閉該對話。')
+ const name=drop?'只移卡':'刪對話與卡'
+ const {body,ok}=dialog834(name,drop?'移除這張卡':'確認移除對話和卡',true,async()=>{
+  if(!agree.checked)throw Error('請先確認清理範圍。')
+  const req=drop?{op,...ref(t),confirm:t.id}:{op,...ref(t),confirm:t.thread,closed:true,approval844:approval844(t,null,op)}
+  const r=await api(req);current='';return r.message
+ })
+ ok.disabled=true
+ const notice=drop?'只移除此卡。原對話、派工文件及專案均保留。':(cache.vendor==='codex'?'永久刪除 Codex 原對話與卡片，無法復原。':'Claude 本機紀錄將移入回收區，永久移除卡片，雲端對話保留。')+'保留派工文件與專案。'
+ body.className='preview834'
+ body.append(item('strong',t.id+'　'+t.project+'　'+t.title),item('code',t.thread||''),item('p',notice,'warning834'))
+ const agree=clickBox844(drop?'已核對卡號，只移除此卡':'已關閉原對話並核對移除範圍',()=>{ok.disabled=!agree.checked},body)
+ settings834.showModal()
+}
+
 async function run(op){
  const t=selected(),key=t?ref(t):{}
  if(op==='round'){
-  if(!confirm('結束第 '+cache.round+' 輪並保留歷史？'))return
-  await api({op,confirm:cache.round})
+  const round=cache.round
+  if(!confirm('結束第 '+round+' 輪並保留歷史？'+(enabled843?' 所有卡片清空後開新一輪，預設工單編號會從 TASK-001 開始。':'')))return
+  await api({op,confirm:round})
  }else if(op==='brief'){await info((await api({op,view:'today'})).text)}
  else if(op==='budget'||op==='width'){
   const value=prompt(op==='budget'?'本輪工單預警 Token 數量，0 代表關閉':'下次經典看板寬度 27、32、35、40',String(op==='budget'?cache.bill.budget:cache.width))
   if(value!==null)await api({op,value})
  }else if(op==='cross'){
+  if(enabled843)return cross844()
   const ready=cache.past.filter(x=>['review','done'].includes(x.state)&&!x.archived&&!x.reviewOf&&!x.check?.includes('running'))
   if(ready.length<2)throw Error('需要至少兩張同專案待驗收或已完成的原票。')
   const ids=prompt(ready.map(x=>x.id+' '+x.project+'　'+x.title).join('\n')+'\n用空格或逗號分隔卡號')
@@ -739,15 +829,11 @@ async function run(op){
   const kind=prompt('輸入 reader、jira、pr、changes 或 tests','reader')
   if(kind)await info((await api({op,...key,kind})).message)
  }else if(op==='drop'){
+  if(enabled843)return quickRemove844(t,op)
   if(prompt('只移除 '+t.id+' '+t.title+' 的卡片並保留對話。輸入卡號確認')!==t.id)return
   await api({op,...key,confirm:t.id})
  }else if(op==='recycle'){
-  if(!t.recycleOK)throw Error('請先完成工單，並關閉該對話。')
-  if(!confirm(t.id+'　'+t.title+'\n'+t.project+'\n'+t.thread+'\n確定已關閉該對話並移除卡片及對話？本機紀錄將移至 Pixel Manager 回收資料夾。'))return
-  const pin=prompt(t.id+'　'+t.title+'\n原對話 ID 末六碼為 '+t.thread.slice(-6)+'\n請手動輸入這六碼確認刪除。工單文件會保留。')
-  if(!pin)return
-  const out=await api({op,...key,closed:true,pin,confirm:t.thread})
-  await info(out.message+'\n'+out.location)
+  return quickRemove844(t,op)
  }else{const out=await api({op,...key});if(out.message)showError(out.message)}
  ver=-1
 }
@@ -805,7 +891,7 @@ async function mini(on){
   try{
    pip=await documentPictureInPicture.requestWindow({width:462,height:370})
    const w=pip,doc=w.document
-   doc.title='Pixel Manager 8.4.3'
+   doc.title='Pixel Manager 8.4.4'
    doc.body.style.cssText='margin:0;background:#0c151f;color:#e7f1ff;font:15px system-ui;text-align:center'
    const cv=doc.createElement('canvas'),ctx=cv.getContext('2d'),badge=doc.createElement('p'),back=doc.createElement('button')
    cv.style.cssText='display:block;width:100%;height:calc(100vh - 96px);object-fit:contain'
@@ -1418,10 +1504,22 @@ function desktopOptions843(body,group){
   line.append(box,item('span',label));options.append(line)
   return box
  }
- toggle('manager843','經理正常結束後，在桌面版開啟原對話',prefs.auto)
+ const onExit=toggle('manager843','經理正常結束後，在桌面版開啟原對話',prefs.auto)
+ const exitLabel=item('small')
+ const refreshExit=()=>{exitLabel.textContent=onExit.checked?'輸入 /exit 後，會要求桌面版開啟這位經理的原對話。':'輸入 /exit 只結束經理。原工單與審查的開啟時機分開設定。'}
+ onExit.onchange=refreshExit;refreshExit();options.append(exitLabel)
  const audit=toggle('review843','審查完成時也開啟審查對話',prefs.review)
- const sync=()=>{audit.disabled=group.querySelector(':checked')?.value==='manual'}
- group.addEventListener('change',sync);group.addEventListener('keydown',sync);sync()
+ const sync=(chosen=false)=>{
+  const manual=group.querySelector(':checked')?.value==='manual'
+  audit.disabled=manual
+  if(manual){
+   audit.checked=false
+   if(chosen){onExit.checked=false;refreshExit()}
+  }
+ }
+ group.addEventListener('click',e=>{if(e.target.matches('input[type="radio"]'))sync(true)})
+ group.addEventListener('change',()=>sync(true))
+ sync()
  options.append(item('small',claude?'Claude 無法同時接管正在使用的對話。儲存後待工作及交接完成，在左欄輸入 /exit。':'在左欄輸入 /exit 正常結束。開啟要求送出後，請在桌面版核對內容。'))
  const history=item('details'),list=prefs.items||[]
  history.append(item('summary','經理對話　'+list.length+'　·　最近 20 筆'))
@@ -1472,14 +1570,15 @@ function modes834(){
  const chosen=cache?.desktopMode||'each'
  const {body}=dialog834('對話開啟方式','儲存方式',false,async form=>{
   const value=form.elements.mode834.value
-  const r=await api({op:'desktopMode',value,manager843:form.elements.manager843.checked,review843:form.elements.review843.checked})
-  if(cache)cache.desktopMode=r.mode
-  return '已儲存開啟方式　'+labels834[r.mode]
+  const manager843=form.elements.manager843.checked,review843=form.elements.review843.checked
+  const r=await api({op:'desktopMode',value,manager843,review843})
+  if(cache){cache.desktopMode=r.mode;if(cache.desktop843)Object.assign(cache.desktop843,{auto:manager843,review:review843})}
+  return '已儲存 · 工單'+labels834[r.mode]+(manager843?' · /exit 開啟經理對話':' · /exit 只結束經理')
  })
  const group=item('div','','choices834')
  group.setAttribute('role','radiogroup');group.setAttribute('aria-label','開啟時機')
  for(const [i,[v,explain]] of [
-  ['manual','從歷史工單選擇「桌面開啟」。改為手動會取消排隊中的開啟要求。'],
+  ['manual','從歷史工單選擇「桌面開啟」。選擇手動會取消自動開啟與排隊要求。可另勾選經理續談。'],
   ['each','經理每驗收一張工單，就開啟那一張的原對話。'],
   ['batch','同批工單全部結案後依序開啟。若有待回答或受阻的工單，會先等待。']
  ].entries()){
@@ -1491,7 +1590,7 @@ function modes834(){
  group.onkeydown=e=>{
   if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&/^[1-3]$/.test(e.key)){
    e.preventDefault();const radio=group.querySelectorAll('input')[Number(e.key)-1]
-   radio.checked=true;radio.focus()
+   radio.click();radio.focus()
   }
  }
  body.append(group,item('p','目前排隊 '+(cache?.desktopPending||0)+' 張。只影響這個看板。切換後不會重開舊工單，也不會重新派工。','dim82'))
@@ -1506,16 +1605,16 @@ function cleanupButtons843(menu,ops,t){
  menu.append(btn('批次清理',()=>cleanupDialog843()))
  if(t?.purgeOK&&!t.clearing)ops.append(btn('核對原對話',()=>cleanupDialog843(t)))
 }
-async function cleanupDialog843(one){
+async function cleanupDialog843(one,full=false){
  if(!classicMode||settings834.open||busy834||!['codex','claude'].includes(cache?.vendor))return
  const cards=one?[one]:[...cache.active,...cache.past].filter(t=>t.purgeOK)
  if(!cards.length)return info('目前沒有可以清理的卡片。請先完成工作或核對待答狀態。')
  origin834=document.activeElement
- const dlg=settings834, name=one?'核對原對話':'批次清理', top=item('div','','header82'), panel=item('div','','body82')
+ const dlg=settings834, name=one?(full?(one.clearing?'接續清理':'刪對話、卡與文件'):'核對原對話'):'批次清理', top=item('div','','header82'), panel=item('div','','body82')
  const progress=item('p','','dim82'), rows=item('div','','choices834'), foot=item('div','','actions82')
  progress.setAttribute('role','status')
  const close=action82('取消',()=>dlg.close()),next=action82('預覽清單',null,'primary82')
- const tokens=new Set(),plans=[],selected=new Set()
+ const tokens=new Set(),plans=[],selected=new Set(),checks=[]
  abandon834=()=>{for(const token of tokens)api({op:'cancelPurge',token}).catch(()=>{})}
  top.append(item('strong',name))
  panel.append(progress,rows,foot);foot.append(close,item('span','','grow'),next)
@@ -1523,21 +1622,22 @@ async function cleanupDialog843(one){
  const status=(el,msg,fail=false)=>{el.textContent=msg;el.className=fail?'error82':'dim82'}
  function lock(v){busy834=v;close.disabled=v;next.disabled=v}
  function validate(){
-  next.disabled=busy834||!plans.length||plans.some(x=>x.input.value!==x.p.phrase)
+  next.disabled=busy834||!plans.length||!checks.length||checks.some(x=>!x.checked)
  }
  async function commit(){
+  validate()
   if(busy834||next.disabled)return
   lock(true)
-  for(const {input} of plans)input.disabled=true
+  for(const box of checks)box.disabled=true
   let ok=0,index=0,stop=false
   const cancelRemaining=action82('停止後續清理',()=>{stop=true;cancelRemaining.disabled=true})
   if(plans.length>1)foot.insertBefore(cancelRemaining,next)
   try{
-   for(const {t,p,input,report} of plans){
+   for(const {t,p,report} of plans){
     if(stop){status(report,'已略過，未送出刪除要求。');continue}
     status(progress,'核對中 '+(++index)+' / '+plans.length+'　'+t.id)
     try{
-     const result=await api({op:'purge',...ref(t),token:p.token,closed:true,pin:input.value,confirm:p.thread})
+     const result=await api({op:'purge',...ref(t),token:p.token,closed:true,approval844:approval844(t,p,'purge'),confirm:p.thread})
      tokens.delete(p.token)
      if(!result?.checked?.card||result.checked.files!==p.files.length||!['absent','deleted','recycled'].includes(result.checked.conversation)){
       throw Error('未收到完整核對結果。請先核對看板，勿重複刪除。')
@@ -1546,7 +1646,7 @@ async function cleanupDialog843(one){
     }catch(e){status(report,t.id+'　'+e.message,true)}
    }
   }finally{
-   cancelRemaining.remove()
+   cancelRemaining.remove();checks.forEach(b=>b.closest('label')?.remove())
    for(const {report} of plans){
     const section=report.parentElement
     section.replaceChildren(section.firstChild,report)
@@ -1568,18 +1668,16 @@ async function cleanupDialog843(one){
     if(index>1)rows.append(item('hr',''))
     rows.append(row)
     try{
-     const p=await api({op:'purgePreview',...ref(t),multi:!one,inspect:!!one})
-     if(one&&p.verified){status(report,p.message);continue}
+     const p=await api({op:'purgePreview',...ref(t),multi:!one,inspect:!!one&&!full})
+     if(one&&!full&&p.verified){status(report,p.message);continue}
      if(p.token)tokens.add(p.token)
      if(!p.token||!p.phrase||p.thread!==t.thread||p.id!==t.id||p.title!==t.title||p.project!==t.project)throw Error('工單已變更，請關閉後重新核對。')
-     const files=item('div','','files834'),check=item('label','','check834'),input=item('input','')
+     const files=item('div','','files834')
      files.append(item('code',p.folder))
      for(const f of p.files)files.append(item('div',f))
-     input.autocomplete='off';input.spellcheck=false;input.maxLength=64
-     input.setAttribute('aria-label',t.id+' 確認文字');input.placeholder='手動輸入確認文字'
-     check.append(item('span',p.localOnly?'只清理本機，請輸入':'確認已關閉原對話，請輸入'),item('code',p.phrase),input)
-     row.append(item('p',p.notice,'warning834'),item('div','將移除 '+p.files.length+' 份派工文件，另保留 '+p.keepCount+' 項。','dim82'),files,check)
-     plans.push({t,p,input,report});input.oninput=validate
+     row.append(item('p',p.notice,'warning834'),item('div','將移除 '+p.files.length+' 份派工文件，另保留 '+p.keepCount+' 項。','dim82'),files)
+     checks.push(...cleanupConsent844(t,p,row,validate))
+     plans.push({t,p,report})
     }catch(e){status(report,t.id+'　'+e.message,true)}
     finally{row.append(report)}
    }
@@ -1587,7 +1685,11 @@ async function cleanupDialog843(one){
    lock(false);close.textContent=plans.length?'取消':'關閉'
    if(plans.length){
     status(progress,'請於 5 分鐘內逐張核對。僅處理下方可確認的 '+plans.length+' 張，保留專案與匯出文件。')
-    next.className='danger834';next.textContent=one?'確認本機清理':'確認清理 '+plans.length+' 張'
+    const n=plans.length
+    const local=plans.every(x=>x.p.localOnly)
+    const msg=(local?'已核對本機範圍，':'已關閉目標對話，')+'同意清理以上 '+n+' 張卡及 '+plans.reduce((v,x)=>v+x.p.files.length,0)+' 份派工文件'
+    checks.push(clickBox844(msg,validate,rows))
+    next.className='danger834';next.textContent=local?'確認本機清理':one?(one.clearing?'確認並接續清理':'確認刪除'):'確認清理 '+n+' 張'
     next.onclick=commit;next.hidden=false;validate()
    }else status(progress,'本次核對未更動原對話、卡片或文件。')
    dlg.scrollTop=0
@@ -1596,7 +1698,7 @@ async function cleanupDialog843(one){
  if(one){selected.add(one);dlg.showModal();return preview()}
  function select(){
   next.disabled=!selected.size||selected.size>20
-  status(progress,'已選 '+selected.size+' 張，最多 20 張。逐張預覽並輸入確認文字後才會執行。失敗的項目不會自動重試。',selected.size>20)
+  status(progress,'已選 '+selected.size+' 張，最多 20 張。預覽並勾選確認後才會執行。失敗的項目不會自動重試。',selected.size>20)
  }
  for(const t of cards){
   const label=item('label',''),box=item('input',''),text=item('span',t.id+'　'+t.title)
@@ -1608,32 +1710,9 @@ async function cleanupDialog843(one){
  next.onclick=preview;select();dlg.showModal()
 }
 
-async function purge834(t){
+function purge834(t){
  if(!t?.purgeOK)throw Error('請選擇可清理的工單。')
- const target=ref(t)
- const p=await api({op:'purgePreview',...target})
- if(p.thread!==t.thread||p.id!==t.id||!p.token||!p.phrase)throw Error('預覽與原工單不符。')
- const {body,ok}=dialog834(t.clearing?'接續清理':'刪對話、卡與文件',t.clearing?'確認並接續清理':'確認刪除',true,async form=>{
-  const pin=form.elements.pin834.value
-  const r=await api({op:'purge',...target,token:p.token,confirm:p.thread,closed:true,pin})
-  current=''
-  return r.message
- })
- abandon834=()=>{api({op:'cancelPurge',token:p.token}).catch(()=>{})}
- const details=item('section','','preview834')
- details.append(item('strong',p.id+'　'+p.project+'　'+p.title),item('code',p.thread))
- const files=item('div','','files834')
- files.append(item('code',p.folder))
- for(const file of p.files)files.append(item('div',file))
- const label=item('label','','check834'),pin=item('input')
- pin.name='pin834';pin.autocomplete='off';pin.spellcheck=false;pin.maxLength=64
- pin.placeholder='手動輸入確認文字';pin.setAttribute('aria-label','確認文字')
- label.append(item('span','確認原對話已關閉，請輸入'),item('code',p.phrase),pin)
- ok.disabled=true
- pin.oninput=()=>{if(!busy834)ok.disabled=pin.value!==p.phrase}
- body.append(details,item('p',p.notice,'warning834'),item('strong','將刪除 '+p.files.length+' 份派工文件'),files,
-  item('p','保留專案檔案、匯出文件及其他工單。這個目錄另有 '+p.keepCount+' 項會保留。','dim82'),label)
- settings834.showModal();pin.focus()
+ return cleanupDialog843(t,true)
 }
 
 // Repository release notes are plain text. No HTML, links or access tokens enter this dialog.
@@ -1675,7 +1754,7 @@ function open84(){
 }
 panel84.addEventListener('close',()=>{(origin84?.isConnected?origin84:$('#right')).focus()})
 function render84(){
- const d=latest84||{current:'8.4.3',status:'讀取中…',checking:true}
+ const d=latest84||{current:'8.4.4',status:'讀取中…',checking:true}
  const key=JSON.stringify([d,issue84])
  if(model84===key)return
  model84=key
@@ -1979,7 +2058,7 @@ function sync83(st){
 
 
 
-// 8.4.3 • Room coordinates are shared by both engines. +X is east, -Z is north.
+// 8.4.4 • Room coordinates are shared by both engines. +X is east, -Z is north.
 // Each workstation has a local origin at the chair, with +Z towards the desk.
 window.PM81.space831=(()=>{
  const {sin,cos,PI,tan,atan2}=Math

@@ -183,9 +183,34 @@ function Get-Usage81([string]$Project){
  foreach($t in $list){if($null -ne $t.tokens){$known++;$sum+=$t.tokens;if($t.qa){$qa+=$t.tokens}else{$worker+=$t.tokens}}}
  [ordered]@{total=$sum;known=$known;missing=$list.Count-$known;budget=$b.budget;roles=[ordered]@{worker=$worker;reviewer=$qa};manager=$b.managerTokens;cards=@($list|Select-Object id,project,tokens)}
 }
+# Only a confirmed new round on an empty board enables a separate display number.
+# Permanent T identifiers, references and folder suffixes must never be reset.
+function Test-TaskCounter844 {
+ return ($vendor -in 'codex','claude' -and $null -ne $b.PSObject.Properties['taskSeq844'])
+}
+function Test-StaleNumber844($Plan){
+ if(!(Test-TaskCounter844)){return $false}
+ foreach($ticket in $Plan.tickets){
+  if($ticket.autoTask844 -and [long]$ticket.autoTask844 -le [long]$b.taskSeq844){return $true}
+ }
+ return $false
+}
+function Get-NextTaskNumber844([long]$From,$Reserved){
+ do{
+  $From++
+  $candidate='TASK-{0:D3}' -f $From
+ }while($Reserved -contains $candidate -or $b.tasks.code -contains $candidate)
+ $From
+}
 function New-Card81($Item,$Info,$Batch,$Limit,$Links,$QA=''){
+ $number844=0L
+ if(Test-TaskCounter844){
+  if(!$Item.code){$number844=Get-NextTaskNumber844 $b.taskSeq844 @()}
+  elseif($Item.autoTask844){$number844=[long]$Item.autoTask844}
+  if($number844){$b.taskSeq844=$number844}
+ }
  $b.seq++;$id='T{0:D2}' -f [int]$b.seq
- $code=if($Item.code){[string]$Item.code}else{'TASK-{0:D3}' -f [int]$b.seq}
+ $code=if($Item.code){[string]$Item.code}elseif($number844){'TASK-{0:D3}' -f $number844}else{'TASK-{0:D3}' -f [int]$b.seq}
  $ticket=[pscustomobject]@{id=$id;code=$code;ref=New-Id81;rev=0;round=$b.round;batch=$Batch;limit=$Limit;after=@($Links);title=[string]$Item.title;details=[string]$Item.details;project=$Info.project;cwd=$Info.folder;scope=$Info.scope;scopeDir=$Info.scope_dir;rulesHash=$Info.fingerprint;rules=@($Info.projectRules|ForEach-Object {$_.path});edit=[bool]$Item.edit;model=$Item.model;effort=$Item.effort;state='queued';updated=Get-Time81;thread='';qa=$QA;sources=@();audit='';attempts=0;autoFix=0;fixing=$false;archived=$false;owner=$owner;message='';summary='';question='';reply=$null;trail=@();evidence='';tokens=$null;claims=@();changes=@();turn=0;result='';role='';lastError='';legacy=$false;usedModel='';usedEffort=''}
  $b.tasks+=@($ticket)
  Add-Event81 $ticket '迪西' 'dispatch' '已派工，等候空位或前置工單。'

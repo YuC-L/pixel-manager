@@ -10,11 +10,26 @@ function Start-Batch81($Request,[switch]$Preview,[switch]$Approved){
  $limit=if($Request.parallel){[int]$Request.parallel}else{3}
  if($limit -lt 1 -or $limit -gt 8){throw '並行數需為 1 到 8。'}
  $list=@();$projects=@();$codes=@();$must=($items.Count -ge 4);$i=0
+ $separate844=Test-TaskCounter844
+ if($separate844){$cursor844=[long]$b.taskSeq844;$reserved844=@($items.code)}
  foreach($item in $items){
   $i++;$info=Get-Project81 $item.project $item.repo
   if($Approved -and $item.rulesHash -ne $info.fingerprint){throw '專案規範已改變，請重新預覽。'}
   $projects+=$info
-  $code=if($item.code){[string]$item.code}else{'TASK-{0:D3}' -f ($b.seq+$i)}
+  $auto844=0L
+  if($separate844 -and !$item.code){
+   $cursor844=Get-NextTaskNumber844 $cursor844 $reserved844
+   $auto844=$cursor844
+   $code='TASK-{0:D3}' -f $cursor844
+  }elseif($item.code){
+   $code=[string]$item.code
+   # Only a previously saved preview may supply this internal field.
+   if($separate844 -and $Approved -and $item.autoTask844){
+    $auto844=[long]$item.autoTask844
+    if($auto844 -le $cursor844 -or $code -cne ('TASK-{0:D3}' -f $auto844)){throw '預覽票號已使用，請重新預覽。'}
+    $cursor844=$auto844
+   }
+  }else{$code='TASK-{0:D3}' -f ($b.seq+$i)}
   if($code -notmatch '^[A-Za-z0-9][A-Za-z0-9_-]{0,69}$' -or $codes -contains $code -or @($b.tasks|Where-Object {$_.code -eq $code -and $_.project -eq $info.project -and $_.round -eq $b.round}).Count){throw "票號 $code 重複或無效，請核對原票。"}
   $codes+=$code
   if(!([string]$item.title).Trim() -or !([string]$item.details).Trim() -or $item.details.Length -gt 16000 -or $item.title.Length -gt 240){throw '請提供完整的工單標題與需求。'}
@@ -31,6 +46,7 @@ function Start-Batch81($Request,[switch]$Preview,[switch]$Approved){
   Test-Model81 $model $effort
   if($item.edit -or $effort -in 'xhigh','max'){$must=$true}
   $list+=[pscustomobject]@{project=$info.project;repo=$info.scope;code=$code;title=[string]$item.title;details=[string]$item.details;after=$deps;edit=[bool]$item.edit;model=$model;effort=$effort;rulesHash=$info.fingerprint;selection=if($model){"$model $effort"}else{'CLI 預設'}}
+  if($auto844){$list[-1]|Add-Member NoteProperty autoTask844 $auto844}
   if($vendor -eq 'antigravity' -and $item.edit){
    $list[-1]|Add-Member NoteProperty files @($targets|ForEach-Object {$_.file})
    $list[-1]|Add-Member NoteProperty targets $targets

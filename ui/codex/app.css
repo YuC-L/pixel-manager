@@ -833,7 +833,7 @@ dialog.updates84{width:min(525px,94vw);max-height:90vh;overflow-y:auto;border:1p
 @media(max-width:1110px){#left .bar .sub,#left .bar .divider{display:none}}
 
 
-/* 8.4.3 · consistent three-line question cards and local report reader */
+/* 8.4.4 · consistent three-line question cards and local report reader */
 html:not(.agy841) .ticket.ask .row{align-items:flex-start}
 html:not(.agy841) .ticket.ask:not(.expanded843) .desc{
  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;
@@ -897,3 +897,30 @@ html:not(.agy841) #prompt81>pre>h4{font:600 14px/1.5 var(--sans);color:var(--min
 .manager843 code{overflow-wrap:anywhere;user-select:text}.manager843 button{flex:none}
 .cost843{grid-template-columns:1fr auto}.cost843 small{grid-column:1/-1}.cost843 button[aria-pressed=true]{background:#1c463c;color:#99efda}
 @media(max-width:520px){.cost843{grid-template-columns:1fr}.manager843{align-items:start;flex-direction:column}}
+
+/* Scoped styles for graphical review and cleanup. */
+.settings834:has(.pmReview844){width:min(635px,94vw);border-color:#374b61}
+.settings834:has(.pmReview844) .header82 strong::before{content:"";display:inline-block;vertical-align:middle;width:9px;height:9px;border-radius:50%;background:#77e0c7;margin:0 12px 2px 1px;box-shadow:0 0 0 5px #223f44}
+.settings834 .pmScope844,.pmChips844{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.settings834 .pmScope844 select{min-width:0;max-width:78%;flex:1;color:#dbe8f6;font:inherit;font-size:14px;background:#0f1826;padding:9px;border:1px solid #385169;border-radius:8px}
+.pmScope844 b{margin-left:auto;color:#89e6ce;font-size:13px}
+.settings834 .pmList844{margin:12px 0 18px;display:grid;gap:6px;max-height:min(29vh,290px);overflow:auto}
+.settings834 .pmList844 label,.settings834 .pmAgree844{display:flex;gap:11px;align-items:center;padding:11px 12px;cursor:pointer;background:#192838;border:1px solid #32475b;border-radius:10px;line-height:1.6;font-size:14px;color:#e2ebfa}
+.settings834 .pmList844 label:hover,.settings834 .pmAgree844:hover{border-color:#608692}
+.settings834 .pmList844 label:has(:checked),.settings834 .pmAgree844:has(:checked){border-color:#58cdb5;background:#173636}
+.settings834 .pmList844 code{color:#9be9d7;font:600 14px Consolas,monospace}
+.settings834 .pmList844 small{flex:none;color:#aac3d5;white-space:nowrap;margin-left:auto}
+.settings834 .pmList844 input,.settings834 .pmAgree844 input,.settings834 .choices834 input[type=checkbox]{height:17px;width:17px;accent-color:#77e2c2;flex:none;margin:0}
+.settings834 .pmAgree844{margin:10px 0;font-size:14px}
+.settings834 .pmChips844{margin:8px 0}
+.settings834 .pmChips844 button{font-size:13px;padding:6px 10px;border-radius:7px}
+.settings834 .pmChips844 [aria-pressed=true]{background:#1c4846;color:#94edd6}
+.settings834 .pmReview844 textarea{font-size:14px;line-height:1.6}
+.settings834 .pmReview844 .dim82{margin:4px 0}
+.settings834:has(.pmReview844) .actions82,.settings834:has(.pmAgree844) .actions82{position:sticky;bottom:0;padding-bottom:10px;background:#141f2d;flex-wrap:wrap;z-index:2}
+.settings834 .preview834{padding:7px 0;line-height:1.7}
+.settings834 .preview834 strong{color:#cfe8ff}
+.settings834 .choices834 label:has(input[type=checkbox]){display:flex;align-items:center;gap:12px;cursor:pointer}
+.settings834 .choices834 label:has(input[type=checkbox]:checked){border-color:#6cd8bf}
+.settings834 .choices834 label span{overflow-wrap:anywhere}
+.settings834 .choices834 label small{display:block}

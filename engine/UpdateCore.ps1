@@ -4,7 +4,7 @@ $script:pmBase84=Split-Path -Parent $PSScriptRoot
 $script:pmData84=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'PixelManager81'
 $script:pmState84=Join-Path $pmData84 'updates'
 $script:pmRepo84='https://api.github.com/repos/YuC-L/pixel-manager'
-$script:pmVersion84='8.4.3'
+$script:pmVersion84='8.4.4'
 $script:pmError84=''
 $script:pmPhase84=''
 function Assert-Ordinary84([string]$Path){
