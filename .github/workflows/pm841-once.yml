@@ -56,3 +56,12 @@ jobs:
           if((Get-Module PixelManager81).Version -ne [version]'8.4.1'){throw 'Wrong module version'}
           if((agx -Manager -Paths).Tasks -ne "$root\manager-task\Antigravity"){throw 'Wrong paths'}
           agx -Manager -Check -WebTerminal
+      - name: Locate launch failure with a dedicated non-interactive version probe
+        if: failure()
+        run: |
+          $exe="$env:RUNNER_TEMP\agy.exe"
+          $src=(Get-Content -Raw -Encoding UTF8 .\engine\ConsoleHost.ps1)
+          $src=$src.Replace(' $label=$_.Exception.Message',' [Console]::Error.WriteLine($_.ScriptStackTrace);[Console]::Error.WriteLine($_.Exception.ToString()); $label=$_.Exception.Message')
+          Set-Content -Encoding UTF8 .\engine\Diagnostic.ps1 -Value $src
+          $o=@{exe=$exe;argv=@('--version');cwd="$env:RUNNER_TEMP\Trial workspace\manager";rows=31;cols=95}
+          $o | ConvertTo-Json -Compress | powershell.exe -NoProfile -NonInteractive -File .\engine\Diagnostic.ps1 -Vendor antigravity
