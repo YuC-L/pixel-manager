@@ -26,7 +26,7 @@ function Start-Term81([int]$Cols,[int]$Rows){
  $tty.stderr=$tty.proc.StandardError.ReadToEndAsync()
  $config=@{exe=$cli;argv=@($tty.launch);cwd=$work;cols=$Cols;rows=$Rows}
  if($vendor -eq 'claude'){
-  if($FullScreen){$config.renderer='fullscreen'}elseif($Scrollback){$config.renderer='scrollback'}
+  if($FullScreen){$config.renderer='fullscreen'}else{$config.renderer='scrollback'}
  }
  Write-Input81 $tty.proc (ConvertTo-Text81 $config)
 }

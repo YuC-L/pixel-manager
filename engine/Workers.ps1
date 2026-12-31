@@ -78,6 +78,10 @@ function Get-McpArgs81($Role,$Box){
 function Get-ModelArgs81($Choice){
  Test-Model81 $Choice.model $Choice.effort
  if($Choice.model){'--model';$Choice.model}
+ if($vendor -in 'codex','claude' -and $b.economy843 -and $Choice.effort -notin 'none','minimal','low'){
+  if($vendor -eq 'codex'){'-c';'model_reasoning_effort="medium"'}else{'--effort';'medium'}
+  return
+ }
  if($Choice.effort){if($vendor -eq 'codex'){'-c';('model_reasoning_effort="'+$Choice.effort+'"')}else{'--effort';$Choice.effort}}
 }
 function Get-WorkPrompt81($T){
@@ -98,6 +102,9 @@ function Get-WorkPrompt81($T){
  $format=if($T.qa){'你是獨立審查員拉拉。驗證報告與實際資料。首行限「## 審查通過」「## 退回修正」「## 受阻」。'}else{'你是獨立工作對話小波。自行決定專業角色。首行限「## 待確認」「## 待驗收」「## 受阻」。要求先詢問時，只能先回待確認及完整問題，收到經理轉達後才繼續。'}
  $rules=@($info.projectRules|ForEach-Object {"$($_.path)`n$($_.text)"}) -join "`n"
  $mem=@($b.memories|Where-Object {$_.project -eq $T.project -and (!$_.scope -or $_.scope -eq $T.scope)}|ForEach-Object {$_.text}) -join '、'
+ if($vendor -in 'codex','claude' -and $b.economy843){
+  $policy+=' 節省模式。只查本票必要檔案，優先使用已有證據，不重印長文，避免重跑相同檢查。摘要以 300 字為原則，保留例外、必要問題及完整證據。'
+ }
  $prior=@($T.after|ForEach-Object {$dep=Get-Card81 $_;"$($_)  $($dep.result)"}) -join "`n"
  @"
 # $($T.code)　$($T.title)
@@ -126,7 +133,7 @@ $rules
 function New-Turn81([string]$Text,[bool]$Notice=$false){
  if(!$Text.Trim() -or $Text.Length -gt 30000){throw '請輸入 1 到 30000 字元。'}
  if($pendingTurns.Count -ge 24){throw '經理仍有多筆訊息待處理。'}
- $script:pendingTurns+=@([pscustomobject]@{text=$Text;notice=$Notice})
+ $script:pendingTurns+=@([pscustomobject]@{text=$Text;notice=$Notice;group843=(New-Id81)})
  if(!$Notice){Add-Chat81 '你' $Text}elseif($nativeMode -and $vendor -in 'claude','antigravity'){$script:clock++}
 }
 function Start-Call81($T,$Turn){
@@ -135,7 +142,7 @@ function Start-Call81($T,$Turn){
  if($T){
   $ident=$T.id;$cwd=$T.cwd;$thread=$T.thread;$role=if($T.edit){'edit'}else{'read'}
   $prompt=Get-WorkPrompt81 $T
-  $T.usedModel=$choice.model;$T.usedEffort=$choice.effort
+  $T.usedModel=$choice.model;$T.usedEffort=if($vendor -in 'codex','claude' -and $b.economy843 -and $choice.effort -notin 'none','minimal','low'){'medium'}else{$choice.effort}
  }else{
   $role='manager';$cwd=$work;$thread=$managerId;$notice=$Turn.notice
   if($Turn.side83){$ident='relay';$thread=$Turn.sid83}
@@ -261,6 +268,7 @@ function Complete-Ticket81($T,$J){
   }
   $T.audit=$status;$T.state=if($status -eq 'blocked'){'blocked'}else{'done'}
   Add-Event81 $T '拉拉' $status $summary
+  if($vendor -in 'codex','claude' -and $b.reviewDesktop843){Add-DesktopReady834 $T}
   foreach($id in $T.sources){
    $orig=Get-Card81 $id
    $orig.audit=$status

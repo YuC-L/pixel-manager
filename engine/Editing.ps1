@@ -119,7 +119,12 @@ function Process-Inbox81($Job){
    }
    if($Job.role -eq 'manager'){
     $before=ConvertTo-Text81 $b
-    $result=Invoke-ManagerTool81 $req.name $req.arguments $Job.notice
+    $notice843=[bool]$Job.notice
+    if($nativeInbox -and $vendor -eq 'claude' -and $WebTerminal){
+     $signal843=Read-Signal843
+     if($signal843.stage -eq 'waking' -or $signal843.automatic){$notice843=$true}
+    }
+    $result=Invoke-ManagerTool81 $req.name $req.arguments $notice843
     if(!$relay83 -and $nativeInbox -and $req.name -eq 'dispatch_list'){
      $take=$pendingTurns.Count
      $result.notifications=@($pendingTurns|ForEach-Object {$_.text})

@@ -277,7 +277,7 @@ while([IO.Directory]::Exists($Session) -and ![IO.File]::Exists((Join-Path $Sessi
     $modes834=@{manual='手動';each='逐張驗收後';batch='整批完成後'}
     if($vendor -eq 'antigravity'){Show-Message81 '請選有對話的工單後按 O 進行終端續談。此平台不自動開啟原對話。';continue}
     Write-Host "開啟原對話　目前為 $($modes834[$state.desktopMode])"
-    Write-Host '1 手動   2 逐張驗收後   3 整批完成後（預設）'
+    Write-Host '1 手動   2 逐張驗收後（預設）   3 整批完成後'
     Write-Host '改為手動會取消尚未送出的開啟要求，不影響工單。'
     $idx834=Read-Host '輸入 1、2、3，Enter 取消'
     if($idx834 -in '1','2','3'){

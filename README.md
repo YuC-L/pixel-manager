@@ -2,13 +2,19 @@
 
 Windows x64 雙欄工作台。左側是 Codex、Claude Code 或 Google Antigravity CLI，右側可追蹤工單、回覆待確認事項、查看歷史與交接進度。
 
-## Pixel Manager 8.4.2
+## Pixel Manager 8.4.3
 
-**Antigravity 現在可以派工修改程式。** 預設唯讀。你明確要求修改後，經理會提出方案。點右側 **選單 → 派工預覽** 或按 **Tab → P**，核對專案、需求及允許修改的檔案，再按「核准並交給經理」。第一層快捷鍵不變。
+Codex 與 Claude Code 的經理、原工單、獨立審查對話可分別設定。點右側看板，按 Tab → 7。新看板預設逐張驗收後開啟原工單。既有看板保留原設定。勾選經理正常結束後開啟，待工作結束再用 /exit 離開。請在同機桌面版核對原 ID，側欄顯示由各平台管理。
+
+Tab → J 查看交接狀態與未送出輸入。Tab → U 查看用量和選用節省額度。Tab → K 核對原對話、預覽文件及逐張確認批次清理。Claude 圖形終端預設行內捲動。待確認問題可展開，報告支援格式化與原文。第一層快捷鍵不變。
+
+[下載 8.4.3 完整安裝包](https://github.com/YuC-L/pixel-manager/releases/download/v8.4.3/PixelManager-8.4.3-Full.zip) · [查看 21 項改善及驗收步驟](Manual.zh-TW.md#843-使用與驗收)
+
+**Antigravity 沿用 8.4.2 的修改工單流程。** 預設唯讀。你明確要求修改後，經理會提出方案。點右側 **選單 → 派工預覽** 或按 **Tab → P**，核對專案、需求及允許修改的檔案，再按「核准並交給經理」。第一層快捷鍵不變。
 
 執行者會先登記檔案，遇到衝突就交回經理協調。核准的範圍內可精確替換 UTF-8 文字，或在現有目錄新增文字檔。驗收會核對實際寫入紀錄與檔案雜湊，經理依風險決定是否另派唯讀審查。詳見[六項修改控管與實測步驟](Manual.zh-TW.md#antigravity-修改工單)。
 
-已安裝 `agx` 可用 `agx -Update` 升級。若要新增 `agx`，請使用 [8.4.2 完整安裝包](https://github.com/YuC-L/pixel-manager/releases/tag/v8.4.2)，選擇所有要保留的平台。
+已安裝 `agx` 可用 `agx -Update` 升級。若要新增 `agx`，請使用 [8.4.3 完整安裝包](https://github.com/YuC-L/pixel-manager/releases/tag/v8.4.3)，選擇所有要保留的平台。
 
 在獨立視窗或 `-WebTerminal` 的左側終端，**反白後按右鍵複製並清除反白，沒有反白時按右鍵貼上純文字**。支援標題列按鈕、`Ctrl+C`、`Ctrl+V`、`Ctrl+Shift+C`、`Ctrl+Shift+V`、`Ctrl+Insert` 及 `Shift+Insert`。未選字的 `Ctrl+C` 保留中斷功能。若 CLI 正在接收滑鼠事件，按住 `Shift` 拖曳選字或用 `Shift+右鍵`。貼上不會自動按 Enter。內嵌終端的權限與快捷鍵可能和 Windows Terminal 不同。
 
@@ -22,15 +28,15 @@ Windows x64 雙欄工作台。左側是 Codex、Claude Code 或 Google Antigravi
 
 Claude 顯示模式只作用於這次的圖形終端。原生續談清單取決於本機 CLI 能讀取的對話。詳見[剪貼簿與續談說明](Manual.zh-TW.md#左欄複製貼上路徑與-claude-續談)。
 
-## 從 8.4.0、8.4.0 Fix 1 或 8.4.1 升級
+## 從 8.4.0、8.4.0 Fix 1、8.4.1 或 8.4.2 升級
 
 1. 等待工單及交接完成，保存輸入並關閉其他經理。若沿用原有平台且已有免 Token 更新中心，右側按 **Tab → 9 → 檢查更新**，核對目標版號並選「立即更新」。等啟動用的 PowerShell 顯示完成再關閉。
 2. 若使用指令列，先以 `/exit` 關閉全部經理，依平台執行 `cx -Update`、`ccx -Update` 或 `agx -Update`，核對版本後輸入 Y。`-CheckUpdate` 只查詢。若舊版缺少更新中心或仍要求 GitHub 憑證，請依下方安裝步驟覆蓋，沿用原平台及專案上層，不需先移除。
-3. 重開同一版 PowerShell，確認 `Get-Module PixelManager81 -ListAvailable` 顯示 8.4.2，核對 `-Paths` 和 `-Check` 後再啟動。
+3. 重開同一版 PowerShell，確認 `Get-Module PixelManager81 -ListAvailable` 顯示 8.4.3，核對 `-Paths` 和 `-Check` 後再啟動。
 
 各平台共用更新設定，預設啟動時每 24 小時最多自動檢查一次，可暫停、延後或離線回復上一份自動備份。更新器不要求 GitHub Token。若要移除舊版的本機更新授權，可單獨執行 `cx -ForgetUpdateAccess` 或 `ccx -ForgetUpdateAccess`。
 
-- [使用手冊與更新流程](Manual.zh-TW.md#github-自動更新) · [發行及功能測試表](PixelManager-8.4.2-Release-Checklist.html)
+- [使用手冊與更新流程](Manual.zh-TW.md#github-自動更新) · [發行及功能測試表](PixelManager-8.4.3-Release-Checklist.html)
 - [模擬升級與回復](tests/Test-Updates.ps1) · [匿名 HTTP 測試](tests/Test-PublicHttp.ps1) · [儀表板測試](tests/Test-Effort.ps1) · [Antigravity 派工測試](tests/Test-Antigravity.ps1)
 - 公開正式版可直接下載。私人倉庫、離線或 GitHub 限制匿名請求時會提示無法查詢，仍可使用已安裝版本。CLI 仍需各自的帳號。
 - 發版時在已核對的提交執行 `.\tools\Build-Release.ps1`，將完整 ZIP 上傳至 [GitHub Releases](https://github.com/YuC-L/pixel-manager/releases)。只有版號更高的公開正式版才會提供更新。
@@ -51,7 +57,7 @@ Claude 顯示模式只作用於這次的圖形終端。原生續談清單取決�
 ## 安裝與啟動
 
 1. 準備 Windows PowerShell 5.1 x64、WebView2 Runtime 及所選平台的原生 CLI，先依各平台說明完成登入。使用公司電腦請先確認程式及指令碼符合公司規定。
-2. 從 [v8.4.2 的 Assets](https://github.com/YuC-L/pixel-manager/releases/tag/v8.4.2) 下載 `PixelManager-8.4.2-Full.zip`，完整解壓到新資料夾。升級前等工單及交接結束並以 `/exit` 關閉經理。
+2. 從 [v8.4.3 的 Assets](https://github.com/YuC-L/pixel-manager/releases/tag/v8.4.3) 下載 `PixelManager-8.4.3-Full.zip`，完整解壓到新資料夾。升級前等工單及交接結束並以 `/exit` 關閉經理。
 3. 在包含 `Install.ps1` 的根目錄執行 `.\Install.ps1`。選擇要啟用的單一平台或組合，再指定專案的共同上層目錄。例如經理位於 `D:\Projects\manager`，就填 `D:\Projects`。清理選單直接按 Enter 可保留備份。
 4. 重新開啟 PowerShell，依平台檢查後啟動。
 
@@ -73,7 +79,7 @@ Antigravity 支援獨立唯讀工單、核准後的修改工單、雙階段交�
 
 ## 文件與維護
 
-- [操作手冊](Manual.zh-TW.md) 和 [安裝說明](README.txt) 包含其他啟動方式及舊版管理。下載後可在本機開啟 [圖文指南](PixelManager-8.4.2-Guide.html)。
+- [操作手冊](Manual.zh-TW.md) 和 [安裝說明](README.txt) 包含其他啟動方式及舊版管理。下載後可在本機開啟 [圖文指南](PixelManager-8.4.3-Guide.html)。
 - [推理強度測試](tests/Test-Effort.ps1) 可在根目錄執行 `.\tests\Test-Effort.ps1`。測試使用暫存資料，不呼叫模型。
 - 安裝程式逐檔驗證內容。請保留 `.gitattributes` 和原始換行。部署檔案異動時，需同步更新 `files.json`、同版備份辨識清單、安裝器內的校驗值及兩份 `SHA256SUMS.txt`。
 - 請將實際專案、對話、工單、登入資料和備份保留在儲存庫之外。第三方元件說明見 [NOTICE.txt](NOTICE.txt) 和 [WebView2 授權](engine/webview/WebView2-LICENSE.txt)。
