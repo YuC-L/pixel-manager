@@ -36,14 +36,17 @@ function Stop-Relay83([string]$Why){
  if(!$a){return}
  $script:relay83=$null
  $script:receipt83=@{id=$a.id;active=$false;stage='cancelled';note=$Why}
+ $cancelBox=$jobs.incoming.box
  $jobs.Remove('incoming')
  if($a.nextTty){
   $primary=$tty
   try{$script:tty=$a.nextTty;Stop-Term81}catch{}finally{$script:tty=$primary}
  }
+ Close-AgyBox841 $cancelBox
  if($jobs.relay){
   $p=$jobs.relay.proc
   try{if(!$p.HasExited){$p.Kill()};$p.Dispose()}catch{}
+  Close-AgyBox841 $jobs.relay.box
   $jobs.Remove('relay')
  }
  try{Write-Trace83 $a ("交接未完成。"+$Why)}catch{$receipt83.note+=' 紀錄寫入失敗。'}
@@ -89,13 +92,15 @@ function Test-Health83($A,[switch]$Full){
 function New-Standby83($A){
  if(!$nativeMode -or $A.nextTty){return}
  $box=Join-Path $run ('native-'+(New-Id81));New-Directory81 $box
- $args83=@(Get-Launch82 $box)+@($handoverPrompt83)
  $primary=$tty
  try{
+  $args83=@(Get-Launch82 $box)
+  if($vendor -eq 'antigravity'){$args83+='-i'}
+  $args83+=$handoverPrompt83
   Initialize-Term81 $primary.runtime $args83
   $A.nextTty=$tty
   $jobs.incoming=[pscustomobject]@{role='manager';native=$true;notice=$false;box=$box}
- }finally{$script:tty=$primary}
+ }catch{Close-AgyBox841 $box;throw}finally{$script:tty=$primary}
 }
 function Get-Side83($Job){
  if(!$relay83 -or $Job.role -ne 'manager'){return ''}
@@ -207,7 +212,7 @@ function Invoke-Transfer83($R){
  if($nativeMode){
   if($fresh.proc.HasExited -or $fresh.ended){Stop-Relay83 '新終端已中止。';return $receipt83}
   # Commit the new route first. Old transport is retired only after the route changes.
-  $previous=$tty
+  $previous=$tty;$previousBox=$nativeDir
   $script:tty=$fresh;$script:nativeDir=$jobs.incoming.box
   $jobs.native=$jobs.incoming;$jobs.Remove('incoming')
  }
@@ -220,6 +225,7 @@ function Invoke-Transfer83($R){
  $script:clock++
  if($nativeMode){
   try{$script:tty=$previous;Stop-Term81}catch{$receipt83.note+=' 舊終端清理失敗。'}finally{$script:tty=$fresh}
+  Close-AgyBox841 $previousBox
  }else{Add-Chat81 '迪西' $a.last}
  try{Write-Trace83 $a $receipt83.note}catch{$receipt83.note+=' 最終紀錄未能寫入。'}
  return $receipt83

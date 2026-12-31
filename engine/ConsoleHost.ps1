@@ -1,11 +1,12 @@
 ﻿#requires -Version 5.1
-param([Parameter(Mandatory)][ValidateSet('codex','claude')][string]$Vendor,[switch]$VersionProbe)
+param([Parameter(Mandatory)][ValidateSet('codex','claude','antigravity')][string]$Vendor,[switch]$VersionProbe)
 # Runs in its own Windows PowerShell process. The first line comes from Office,
 # never from WebView2. Later lines are bounded keyboard/resize packets only.
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 $utf=[Text.UTF8Encoding]::new($false)
-$rx=[IO.StreamReader]::new([Console]::OpenStandardInput(),$utf,$false,8192,$false)
+# Windows PowerShell may emit a BOM when it creates a redirected stdin writer.
+$rx=[IO.StreamReader]::new([Console]::OpenStandardInput(),$utf,$true,8192,$false)
 $tx=[IO.StreamWriter]::new([Console]::OpenStandardOutput(),$utf,8192,$false)
 $tx.AutoFlush=$true
 $tx=[IO.TextWriter]::Synchronized($tx)
@@ -46,7 +47,7 @@ function Start-Console813($Cfg){
  $z=[IntPtr]::Zero;$pc=$z;$child=$z;$status=[uint32]0
  $fromCli=$null;$toCli=$null;$readWorker=$null;$writeWorker=$null
  $file=$Cfg.exe;$dir=$Cfg.cwd
- if($file -isnot [string] -or $file -notmatch '^[A-Za-z]:[\\/]' -or [IO.Path]::GetFileName($file) -ine "$Vendor.exe" -or
+ if($file -isnot [string] -or $file -notmatch '^[A-Za-z]:[\\/]' -or [IO.Path]::GetFileName($file) -ine $(if($Vendor -eq 'antigravity'){'agy.exe'}else{"$Vendor.exe"}) -or
   ![IO.File]::Exists($file) -or $dir -notmatch '^[A-Za-z]:[\\/]' -or ![IO.Directory]::Exists($dir) -or $cfg.argv -isnot [array]){throw 'launch/Configuration'}
  foreach($val in $Cfg.argv){if($val -isnot [string]){throw 'launch/Argument'}}
  $argv81=[string[]]@($Cfg.argv)
@@ -85,7 +86,15 @@ function Start-Console813($Cfg){
    [Threading.Thread]::Sleep(5)
   }
   # This helper is a dedicated ConPTY process. Only the child manager inherits this setting.
-  if(!$isCheck -and $Vendor -eq 'claude'){$env:CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN='1'}
+  # Normally leave Claude's own TUI preference alone. These are process-local.
+  if(!$isCheck -and $Vendor -eq 'claude'){
+   if($Cfg.renderer -ceq 'fullscreen'){
+    $env:CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=$null
+    $env:CLAUDE_CODE_NO_FLICKER='1'
+   }elseif($Cfg.renderer -ceq 'scrollback'){
+    $env:CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN='1'
+   }
+  }
   $child=New-ConsoleProcess813 $lib $pc $file $argv81 $dir
   $fromCli.DisposeLocalCopyOfClientHandle();$toCli.DisposeLocalCopyOfClientHandle()
   $line=$rx.ReadLineAsync()

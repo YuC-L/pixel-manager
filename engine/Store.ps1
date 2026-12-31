@@ -41,7 +41,7 @@ function Get-SafePath81($Base,[string]$Relative,[switch]$Editable){
  $p=$Base;Assert-Plain81 $p
  foreach($k in ($Relative -split '[\\/]')){
   if(!$k -or $k -match '^\.|[. ]$|^(node_modules|manager-task|con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)'){throw '不允許此路徑。'}
-  if($Editable -and $k -match '^(agents(\.override)?|claude(\.local)?)\.md$|(\.pem|\.key|\.pfx|\.p12|\.exe|\.dll|\.env)$|credential|password|secret|token|private'){throw '規範、憑證、私密或可執行檔不屬於編輯範圍。'}
+  if($Editable -and $k -match '^(agents(\.override)?|claude(\.local)?|gemini)\.md$|(\.pem|\.key|\.pfx|\.p12|\.exe|\.dll|\.env)$|credential|password|secret|token|private'){throw '規範、憑證、私密或可執行檔不屬於編輯範圍。'}
   $p=Join-Path $p $k;Assert-Plain81 $p
  }
  $p
@@ -68,6 +68,7 @@ function Get-Project81([string]$Name,[string]$Repo,[switch]$Discover){
   $names=@('AGENTS.md')
   if([IO.File]::Exists((Join-Path $p 'AGENTS.override.md'))){$names=@('AGENTS.override.md')}
   if($vendor -eq 'claude'){$names+=@('CLAUDE.md','.claude/CLAUDE.md')}
+  if($vendor -eq 'antigravity'){$names+='GEMINI.md'}
   foreach($n in $names){
    $f=Join-Path $p $n
    if(![IO.File]::Exists($f)){continue}
@@ -103,6 +104,7 @@ function Initialize-Board81 {
  $script:store=Join-Path (Join-Path $home81 $vendor) (Get-Hash81 ($work.ToLowerInvariant())).Substring(0,18)
  $script:taskDir=if($central){Join-Path $root 'manager-task'}else{Join-Path $store 'tasks'}
  if($central -and $vendor -eq 'claude'){$script:taskDir=Join-Path $taskDir 'Claude'}
+ if($central -and $vendor -eq 'antigravity'){$script:taskDir=Join-Path $taskDir 'Antigravity'}
  New-Directory81 $store;New-Directory81 $taskDir
  $script:db=Join-Path $store 'board.json'
  try{$script:lease=[IO.File]::Open((Join-Path $store 'board.lock'),'OpenOrCreate','ReadWrite','None')}catch{throw '此專案已有經理，請回到原視窗，或檢查資料夾的權限。'}

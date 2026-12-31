@@ -1,7 +1,7 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-  核對 Pixel Manager 8.3.4 同版備份。指定 -Version84 時只處理 8.4.0。預設只顯示預覽。
+  核對 Pixel Manager 同版備份。-Version841 只處理 8.4.1，-Version84 只處理 8.4.0，未指定版本時只處理 8.3.4。預設只顯示預覽。
 .DESCRIPTION
   先關閉經理。每組必須有原版模組和同一時間代碼的設定備份。
   -ModuleRoot 指定安裝時的 Modules 完整路徑，省略則檢查使用者的標準位置。
@@ -15,16 +15,28 @@ param(
  [switch]$Purge,
  [switch]$IncludeLatest,
  [switch]$Version84,
+ [switch]$Version841,
  [string]$ModuleRoot,
  [ValidateSet('Manual','KeepLatest','ClearAll')][string]$Retention='Manual'
 )
+if($Version84 -and $Version841){throw '每次只能選取一個版本。'}
 if($IncludeLatest -and $Retention -ne 'Manual'){throw '-IncludeLatest 僅供手動選取時使用。'}
 $protectNewest=($Retention -eq 'KeepLatest' -or ($Retention -eq 'Manual' -and !$IncludeLatest))
 $ErrorActionPreference='Stop'
 if($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage'){throw '目前的 PowerShell 環境不支援此工具。'}
 $utf8=[Text.UTF8Encoding]::new($false,$true)
 $choices=[Collections.Generic.List[object]]::new()
+$build841=@{
+ '6f64f0ac484fc6c92f2f81d83740846cc13ff33a4e4fd3206ab6a83682b3a1c7'='Codex'
+ 'c513f0b63e0591829789a8cf3e508350fe8f7949b4849cb315b5026295904288'='Claude'
+ 'e183b8d987ccd692bb646ab40d5b536e024c47e68714520c1c1f7570d4892aee'='Both'
+ '748f560525c04648fc6580d13a4a846566fa24544584a7ebfb7eb8e32bff9f49'='Terminal'
+}
 $build84=@{
+ '83559585ad4bea1f5785dfcda979a0572d4ff382a869e0e3894b4e7ea341d70a'='Codex'
+ 'b9ec3f3ae3e46b9f78c27ee00afdced53d53a83c1ffc933dcf208ff0af96df7d'='Claude'
+ 'e7eb602d0dd435fb5d11e26591ad27a2d6dd7974dd5631de0cb6dfe2c2c2b4a9'='Both'
+ 'b2cbf0b2cee873e7946ef9d02750bd08c8b5eed48bd92aa093970e05705833e1'='Terminal'
  '294fafea6af5f4eb355786af97a03de0bfce769cd2032be52268631d0f75af5f'='Codex'
  '323a1c0df33990872e38b38e713dde89b10a61bdc85d5e4fc4b67b6f618299f8'='Claude'
  'fe448a6fc696345933517be6a81351666f517cd63f7bedce86f73de85360a6c1'='Both'
@@ -155,14 +167,16 @@ function Show-PmBackupItem([int]$Number){
  foreach($obj in $entry.Items){Write-Host "    $($obj.Path)"}
 }
 function Get-Pm834Layout($Snap,[switch]$Active){
- if($Snap.Single -or !$Snap.Hash.ContainsKey('PixelManager81.psd1')){throw '缺少 8.3.4 模組'}
+ if($Snap.Single -or !$Snap.Hash.ContainsKey('PixelManager81.psd1')){throw '缺少 Pixel Manager 模組'}
  [string[]]$names=@($Snap.Hash.Keys)
  [Array]::Sort($names,[StringComparer]::Ordinal)
  $lines=foreach($k in $names){"$k=$($Snap.Hash[$k])"}
  $sig=Get-BytesHash $utf8.GetBytes(($lines -join "`n"))
- $match84=$build84.ContainsKey($sig)
- if(!$match84 -and !$catalog.ContainsKey($sig)){throw '備份不符合已知的模組內容'}
- if(!$Active -and $match84 -ne [bool]$Version84){throw '非選取的版本，保留備份'}
+ if($build841.ContainsKey($sig)){$version='8.4.1';$layout=$build841[$sig]}
+ elseif($build84.ContainsKey($sig)){$version='8.4.0';$layout=$build84[$sig]}
+ elseif($catalog.ContainsKey($sig)){$version='8.3.4';$layout=$catalog[$sig]}
+ else{throw '備份不符合已知的模組內容'}
+ if(!$Active -and $version -ne $edition84){throw '非選取的版本，保留備份'}
  foreach($d in $Snap.Dirs){
   if($d -ceq $Snap.Path){continue}
   $head=$d.Substring($Snap.Path.Length+1).Replace('\','/')+'/'
@@ -170,22 +184,29 @@ function Get-Pm834Layout($Snap,[switch]$Active){
   foreach($k in $names){if($k.StartsWith($head,[StringComparison]::Ordinal)){$ok=$true;break}}
   if(!$ok){throw '有額外空資料夾'}
  }
- if($match84){return $build84[$sig]}
- return $catalog[$sig]
+ return $layout
 }
 function Assert-Pm834Config($Snap,[string]$Layout){
  if(!$Snap.Single -or $Snap.Size -gt 32KB){throw '設定檔大小或類型異常'}
  $cfg=Read-PmBackupJson $Snap '.'
  if(!$cfg -or $cfg -is [array] -or $cfg.version -cne '8.1' -or $cfg.root -isnot [string] -or ![IO.Path]::IsPathRooted($cfg.root) -or $cfg.theme -isnot [bool] -or $cfg.terminalOnly -isnot [bool]){throw '設定內容格式不符'}
  $fields=@($cfg.PSObject.Properties.Name)
- if($fields.Count -ne 6 -or @($fields|Where-Object {$_ -cnotin 'root','version','codex','claude','theme','terminalOnly'}).Count -ne 0){throw '設定欄位不同'}
- foreach($field in 'codex','claude'){
+ # Auto-updates preserve legacy six-field settings. Only 8.4.1 can include agy.exe.
+ $cli=@{codex='codex.exe';claude='claude.exe'}
+ if($edition84 -eq '8.4.1' -and $fields -ccontains 'antigravity'){$cli.antigravity='agy.exe'}
+ $allowed=@('root','version','theme','terminalOnly')+@($cli.Keys)
+ if($fields.Count -ne $allowed.Count -or @($fields|Where-Object {$_ -cnotin $allowed}).Count -ne 0){throw '設定欄位不同'}
+ foreach($field in $cli.Keys){
   $v=$cfg.$field
-  if($v -isnot [string] -or ($v -and (![IO.Path]::IsPathRooted($v) -or [IO.Path]::GetFileName($v) -ine "$field.exe"))){throw 'CLI 設定格式不符'}
+  if($v -isnot [string] -or ($v -and (![IO.Path]::IsPathRooted($v) -or [IO.Path]::GetFileName($v) -ine $cli[$field] -or $v -match '^[\\/]{2}' -or ($env:OS -eq 'Windows_NT' -and $v -notmatch '^[a-z]:[\\/]')))){throw 'CLI 設定格式不符'}
  }
- if(!$cfg.claude -and !$cfg.codex){throw '無法辨識所安裝平台'}
- $expected=if($cfg.terminalOnly){'Terminal'}elseif($cfg.codex -and $cfg.claude){'Both'}elseif($cfg.codex){'Codex'}else{'Claude'}
+ if(!$cfg.claude -and !$cfg.codex -and !$cfg.antigravity){throw '無法辨識所安裝平台'}
+ $shared=$cfg.claude -or $cfg.antigravity
+ $expected=if($cfg.terminalOnly){'Terminal'}elseif($cfg.codex -and $shared){'Both'}elseif($cfg.codex){'Codex'}else{'Claude'}
  if($Layout -ne $expected){throw '設定平台與模組備份不符'}
+ $label=(@('Codex','Claude','Antigravity')|Where-Object {$cfg.$_}) -join ' + '
+ if($cfg.terminalOnly){$label+=' (Terminal)'}
+ return $label
 }
 function Assert-Pm834NotInUse([string]$Folder){
  $head=$Folder+[IO.Path]::DirectorySeparatorChar
@@ -256,7 +277,7 @@ function Assert-Pm834Choice($entry){
  }
  Assert-Pm834Pair $entry $groups
 }
-$edition84=if($Version84){'8.4.0'}else{'8.3.4'}
+$edition84=if($Version841){'8.4.1'}elseif($Version84){'8.4.0'}else{'8.3.4'}
 Write-Host "Pixel Manager $edition84　｜　同版備份清理" -ForegroundColor Cyan
 if($onlyRoot){Write-Host "本次模組目錄　$onlyRoot"}
 Write-Host '每一組都包含原模組和同批設定備份。現用程式、現用設定、專案、工單和對話會保留。'
@@ -278,7 +299,7 @@ foreach($item in $inScope){
    $null=Get-Pm834Layout $current -Active
    if(!$currentConfig.Single -or $currentConfig.Size -gt 32KB){throw '無法核對現用設定'}
    $live=Read-PmBackupJson $currentConfig '.'
-   if(!$live.root -or $live.version -ne '8.1' -or (!$live.codex -and !$live.claude)){throw '現用設定不符'}
+   if(!$live.root -or $live.version -ne '8.1' -or (!$live.codex -and !$live.claude -and !$live.antigravity)){throw '現用設定不符'}
    $liveByRoot[$item.Root]=@{Program=$current;Config=$currentConfig}
   }
   if(![IO.File]::Exists($item.Cfg)){throw '未找到同批設定備份'}
@@ -286,8 +307,8 @@ foreach($item in $inScope){
   $program=Get-PmBackupSnapshot $item.Folder
   $layout=Get-Pm834Layout $program
   $cfg=Get-PmBackupSnapshot $item.Cfg
-  Assert-Pm834Config $cfg $layout
-  $entry=@{Title="$edition84　$layout　$($item.Tag)";Tag=$item.Tag;Root=$item.Root;Items=@($program,$cfg);Size=($program.Size+$cfg.Size)}
+  $platformLabel=Assert-Pm834Config $cfg $layout
+  $entry=@{Title="$edition84　$platformLabel　$($item.Tag)";Tag=$item.Tag;Root=$item.Root;Items=@($program,$cfg);Size=($program.Size+$cfg.Size)}
   $valid.Add($entry)
   $prev=$latestByRoot[$item.Root]
   if(!$prev -or [string]::CompareOrdinal($entry.Tag,$prev.Tag) -gt 0){$latestByRoot[$item.Root]=$entry}

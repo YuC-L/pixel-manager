@@ -1,5 +1,5 @@
 ﻿#requires -Version 5.1
-param([Parameter(Mandatory)][string]$Box,[ValidateSet('manager','edit')][string]$Role='manager',[switch]$ClaudeTerminal)
+param([Parameter(Mandatory)][string]$Box,[ValidateSet('manager','edit')][string]$Role='manager',[switch]$ClaudeTerminal,[switch]$Antigravity)
 $ErrorActionPreference='Stop'
 $utf=[Text.UTF8Encoding]::new($false)
 $outStream=[IO.StreamWriter]::new([Console]::OpenStandardOutput(),$utf)
@@ -8,11 +8,18 @@ $inStream=[IO.StreamReader]::new([Console]::OpenStandardInput(),$utf)
 $tools=@((ConvertFrom-Json ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'tools.json'))))|Where-Object {($_.name -in 'dispatch_edit_file','dispatch_claim_files') -eq ($Role -eq 'edit')})
 $instructions=if($Role -eq 'manager'){[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Manager.md'))}else{'Only claim and edit the user-approved files in the current ticket. No other write access.'}
 $isNative=($Role -eq 'manager' -and [IO.Path]::GetFileName($Box) -match '^native(-[a-f0-9]{32})?$')
+if($Antigravity){
+ if($Role -ne 'manager' -or $ClaudeTerminal){throw 'Antigravity 看板角色不符。'}
+ . (Join-Path $PSScriptRoot 'Antigravity.ps1')
+ $instructions=Get-AgyGuide841 -Interactive:$isNative
+}
 if($ClaudeTerminal -and !$isNative){throw '此對話不可啟用經理收件匣。'}
 . (Join-Path $PSScriptRoot 'Telemetry.ps1')
-$nativeBoard=$isNative -and !$ClaudeTerminal
+$nativeBoard=$isNative -and !$ClaudeTerminal -and !$Antigravity
 if($ClaudeTerminal){
  $instructions=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ClaudeManager.md'))
+}
+if($ClaudeTerminal -or ($Antigravity -and $isNative)){
  $tools+=@([pscustomobject]@{name='dispatch_wait';description='等待本次看板新通知，最多 20 秒，不會讀取消耗通知。收到後使用 dispatch_list，逾時後請回報現況，勿持續輪詢。';inputSchema=@{type='object';properties=@{};additionalProperties=$false}})
 }
 if($nativeBoard){$tools+=@(ConvertFrom-Json ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'status.json'))))}
@@ -26,7 +33,7 @@ while($null -ne ($row=$inStream.ReadLine())){
    'initialize'{
     $pv=$msg.params.protocolVersion
     if($pv -notmatch '^\d{4}-\d\d-\d\d$'){$pv='2025-06-18'}
-    $resp.result=@{protocolVersion=$pv;serverInfo=@{name='pixel';version='8.4.0'};capabilities=@{tools=@{}};instructions=$instructions}
+    $resp.result=@{protocolVersion=$pv;serverInfo=@{name='pixel';version='8.4.1'};capabilities=@{tools=@{}};instructions=$instructions}
     if($nativeBoard){$resp.result.capabilities.resources=@{}}
    }
    'resources/list'{$resp.result=@{resources=@()}}

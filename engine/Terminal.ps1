@@ -25,6 +25,9 @@ function Start-Term81([int]$Cols,[int]$Rows){
  $tty.line=$tty.proc.StandardOutput.ReadLineAsync()
  $tty.stderr=$tty.proc.StandardError.ReadToEndAsync()
  $config=@{exe=$cli;argv=@($tty.launch);cwd=$work;cols=$Cols;rows=$Rows}
+ if($vendor -eq 'claude'){
+  if($FullScreen){$config.renderer='fullscreen'}elseif($Scrollback){$config.renderer='scrollback'}
+ }
  Write-Input81 $tty.proc (ConvertTo-Text81 $config)
 }
 function Stop-Term81{
@@ -117,7 +120,7 @@ function Invoke-Term81($Packet){
    $tty.line=$tty.proc.StandardOutput.ReadLineAsync()
    # Legitimate channel records are ASCII. Never echo a leaked process
    # line to the diagnostics, treat it as a key or turn it into a VT frame.
-   if($raw -match '^\s*(?:codex(?:-cli)?\s+v?\d+\.\d+|\d+\.\d+\.\d+[^\r\n]{0,50}\(Claude Code\)|PM815(?:BEGIN|END|FAIL))'){
+   if($raw -match '^\s*(?:(?:[Aa]gy|Antigravity(?: CLI)?)\s+v?\d+\.|codex(?:-cli)?\s+v?\d+\.\d+|\d+\.\d+\.\d+[^\r\n]{0,50}\(Claude Code\)|PM815(?:BEGIN|END|FAIL))'){
     Set-TermIssue81 'PM-IO1　CLI 直接寫入控制通道，尚未正確連接 ConPTY。'
     break
    }
@@ -190,6 +193,7 @@ function Get-VersionNumber815([string]$Text){
  # Prefer a vendor-labelled version, and never accept a number from a window title.
  $v='(?<![0-9.])(\d{1,8}\.\d{1,8}\.\d{1,10}(?:[-+][A-Za-z0-9_.+-]{1,64})?)(?![A-Za-z0-9.+-])'
  if($vendor -eq 'codex' -and $Text -match ('(?i)\bcodex(?:-cli)?[ \t]+v?'+$v)){return $Matches[1]}
+ if($vendor -eq 'antigravity' -and $Text -match ('(?im)^[ \t]*(?:agy|Antigravity(?: CLI)?)(?: version)?[ \t:]+v?'+$v)){return $Matches[1]}
  if($vendor -eq 'claude' -and $Text -match ('(?i)'+$v+'[^\r\n]{0,60}?\(Claude Code\)')){return $Matches[1]}
  if($Text -match ('(?im)^[ \t]*(?:Claude(?: Code)?[ \t]+)?v?'+$v+'[ \t]*\r?$')){return $Matches[1]}
  return ''

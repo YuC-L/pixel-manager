@@ -3,13 +3,13 @@
 # attached after --version so a short-lived process cannot take the screen with it.
 [CmdletBinding()]
 param(
- [Parameter(Mandatory)][ValidateSet('codex','claude')][string]$Vendor,
+ [Parameter(Mandatory)][ValidateSet('codex','claude','antigravity')][string]$Vendor,
  [Parameter(Mandatory)][string]$CliPath
 )
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 if($CliPath -notmatch '^[A-Za-z]:[\\/]' -or $CliPath -match '[\\/]node_modules[\\/]' -or
- [IO.Path]::GetFileName($CliPath) -ine "$Vendor.exe" -or ![IO.File]::Exists($CliPath)){exit 81}
+ [IO.Path]::GetFileName($CliPath) -ine $(if($Vendor -eq 'antigravity'){'agy.exe'}else{"$Vendor.exe"}) -or ![IO.File]::Exists($CliPath)){exit 81}
 if([Console]::IsOutputRedirected -or [Console]::IsInputRedirected){exit 82}
 try{
  [Console]::WriteLine('PM815BEGIN')

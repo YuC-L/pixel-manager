@@ -823,3 +823,12 @@ dialog.updates84{width:min(525px,94vw);max-height:90vh;overflow-y:auto;border:1p
 .updateRow84 button{font-size:13px;padding:6px 10px}
 .updateActions84{justify-content:flex-end;margin-top:17px}.updates84[aria-busy] button{pointer-events:none;opacity:.65}
 @media(max-width:850px){.release84{font-size:11px;margin:0;padding:4px 7px}.release84:not([hidden])~#mode{display:none}}
+
+#left .clipTools841{display:inline-flex;gap:5px;flex:none;align-items:center}
+#left .clipBtn841{border:1px solid #425066;color:#8bf5d2;background:#1a2534;border-radius:6px;line-height:19px;font-size:12px;white-space:nowrap;padding:2px 9px;cursor:pointer}
+#left .clipBtn841:hover,#left .clipBtn841:focus-visible{color:#fff;background:#223e40;border-color:#67c6b1}
+.clipDialog841{color:#e9f1f9;background:#16202e;max-width:min(90vw,520px);width:90%;padding:22px;border-radius:12px;border:1px solid #3c4b5d}
+.clipDialog841 .clipArea841{display:block;width:100%;min-height:145px;resize:vertical;padding:12px;background:#09131e;color:#eff5fa;margin-block:12px;border-radius:6px;user-select:text}
+.clipDialog841 button{margin-right:8px}
+@media(max-width:1110px){#left .bar .sub,#left .bar .divider{display:none}}
+

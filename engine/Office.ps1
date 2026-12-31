@@ -1,6 +1,6 @@
 ﻿#requires -Version 5.1
 [CmdletBinding()]
-param([ValidateSet('codex','claude')][string]$Vendor,[string]$Work,[switch]$Manager,[switch]$Check,[switch]$Classic,[switch]$Native,[switch]$HD,[switch]$WebTerminal,[switch]$Web,[string]$RootOverride,[switch]$Tab)
+param([ValidateSet('codex','claude','antigravity')][string]$Vendor,[string]$Work,[switch]$Manager,[switch]$Check,[switch]$Classic,[switch]$Native,[switch]$HD,[switch]$WebTerminal,[switch]$Web,[string]$RootOverride,[switch]$Tab,[switch]$Resume,[switch]$FullScreen,[switch]$Scrollback)
 $ErrorActionPreference='Stop'
 $engine=$PSScriptRoot
 $utf=[Text.UTF8Encoding]::new($false)
@@ -12,8 +12,9 @@ $cfg=Get-Json81 (Join-Path $home81 'config.json')
 $root=if($RootOverride){$RootOverride}else{$cfg.root}
 $cli=$cfg.$vendor
 $tty=$null
-$appName=if($Vendor -eq 'claude'){'Claude Code'}else{'Codex'}
-$entry=if($Vendor -eq 'claude'){'ccx'}else{'cx'}
+$uiVendor=if($Vendor -eq 'antigravity'){'claude'}else{$Vendor}
+$appName=if($Vendor -eq 'antigravity'){'Antigravity CLI'}elseif($Vendor -eq 'claude'){'Claude Code'}else{'Codex'}
+$entry=if($Vendor -eq 'antigravity'){'agx'}elseif($Vendor -eq 'claude'){'ccx'}else{'cx'}
 if($Tab){
  if($Web -or $WebTerminal){throw '-Tab 請單獨使用，不能搭配網頁模式。'}
  $Classic=$true
@@ -24,7 +25,7 @@ $windowMode=(!$Classic -and !$Native -and !$Web -and !$WebTerminal -and !$cfg.te
 $win=$null
 if($windowMode){$WebTerminal=$true}
 if($WebTerminal -and ($Classic -or $Native -or $cfg.terminalOnly)){throw "網頁終端請使用圖形版 $entry -Manager -WebTerminal，勿同時使用 -HD、-Classic、-Tab 或 -Native。"}
-if(!$cli -or ![IO.File]::Exists($cli) -or [IO.Path]::GetFileName($cli) -ne "$vendor.exe" -or $cli -match '(^\\\\|[\\/]node_modules[\\/])'){throw "請先指定已核准的 $vendor.exe。"}
+if(!$cli -or ![IO.File]::Exists($cli) -or [IO.Path]::GetFileName($cli) -ne $(if($Vendor -eq 'antigravity'){'agy.exe'}else{"$Vendor.exe"}) -or $cli -match '(^\\\\|[\\/]node_modules[\\/])'){throw "請先指定已核准的 $(if($Vendor -eq 'antigravity'){'agy.exe'}else{"$Vendor.exe"})。"}
 if($Manager){
  $work=Join-Path $root 'manager'
  if(![IO.Directory]::Exists($work)){throw "找不到 $work。請先建立 manager 子目錄，或用 Install.ps1 -Root 指定專案上層。"}
@@ -34,6 +35,10 @@ $work=[IO.Path]::GetFullPath($work).TrimEnd('\','/')
 if($work.Length -lt 3){throw '請選擇專案資料夾。'}
 Assert-Plain81 $work;Assert-Plain81 $root
 $instructions=[IO.File]::ReadAllText((Join-Path $engine 'Manager.md'))
+if($vendor -eq 'antigravity'){
+ . (Join-Path $engine 'Antigravity.ps1')
+ $instructions=Get-AgyGuide841
+}
 $toolDefs=Get-Json81 (Join-Path $engine 'tools.json')
 if($cfg.terminalOnly){$Classic=$true}
 # Route the request through the installed Terminal alias. WT_SESSION describes
@@ -51,8 +56,10 @@ if($WebTerminal){
  . (Join-Path $engine 'Terminal.ps1')
  $runtime=Get-ConsoleRuntime813
 }
-$nativeMode=$WebTerminal -or $Tab -or $Native -or ($Classic -and $vendor -eq 'codex' -and !$cfg.terminalOnly)
+$nativeMode=($Classic -and $vendor -eq 'antigravity') -or $WebTerminal -or $Tab -or $Native -or ($Classic -and $vendor -eq 'codex' -and !$cfg.terminalOnly)
 if($Native -and $vendor -eq 'claude' -and !$Classic){throw '原生 Claude 桌面請用 ccx 或 ccx -Manager。終端機雙欄可使用 -Tab 或 -Classic -Native。'}
+if($Resume -and (!$nativeMode -or !$Manager -or $vendor -notin 'claude','antigravity')){throw '續談需要原生 Claude 或 Antigravity 經理。'}
+if(($FullScreen -or $Scrollback) -and (!$WebTerminal -or $vendor -ne 'claude')){throw '顯示模式選項只適用於 Claude 桌面與 -WebTerminal。'}
 if($nativeMode -and $vendor -eq 'claude'){
  if(![IO.File]::Exists((Join-Path $engine 'ClaudeManager.md'))){throw '缺少 Claude 經理說明，請重新安裝。'}
 }
@@ -83,7 +90,7 @@ function Test-CodexNoDaemon818 {
 }
 $explicitEmbedded818=($nativeMode -and $vendor -eq 'codex' -and (Test-CodexNoDaemon818))
 if($Check){
- Write-Host "Pixel Manager 8.4.0   /   $vendor   /   PowerShell $($PSVersionTable.PSVersion)"
+ Write-Host "Pixel Manager 8.4.1   /   $vendor   /   PowerShell $($PSVersionTable.PSVersion)"
  Write-Host "工作目錄  $work"
  if($WebTerminal){Write-Host "終端介面  $($runtime.file)"}
  $versionArgs=@('--version')
@@ -116,7 +123,7 @@ if($Check){
   }
  }else{
  foreach($file in 'index.html','office.jpg','app.js','bridge.js','app.css'){
-  if(![IO.File]::Exists((Join-Path (Split-Path $engine -Parent) "ui/$vendor/$file"))){throw "缺少 $file"}
+  if(![IO.File]::Exists((Join-Path (Split-Path $engine -Parent) "ui/$uiVendor/$file"))){throw "缺少 $file"}
  }
  }
  $failures=@()
@@ -147,6 +154,8 @@ try{
  if($nativeMode){
   $nativeDir=Join-Path $run native;New-Directory81 $nativeDir
   $opt=@(Get-Launch82 $nativeDir)
+  # Only the first interactive manager gets the picker. Never resume an incoming hand-off.
+  if($Resume){if($vendor -eq 'antigravity'){$opt+=@('--continue')}else{$opt+=@('--resume')}}
   if($WebTerminal){Initialize-Term81 $runtime $opt}
   else{Save-Text81 (Join-Path $run 'native.json') (ConvertTo-Text81 @{exe=$cli;argv=$opt})}
   $jobs.native=[pscustomobject]@{role='manager';native=$true;notice=$false;box=$nativeDir}
@@ -156,13 +165,13 @@ try{
  if($Tab){Write-Host '正在 Windows Terminal 開啟雙欄分頁。若沒有現有視窗會另開一個。請保留啟動用的 PowerShell，左欄輸入 /exit 結束。'}
  elseif($Classic){Write-Host '終端機雙欄已啟動。請保留此視窗，左欄輸入 /exit 結束。'}
  if($windowMode){
-  Write-Host "Pixel Manager 8.4.0   /   WebView2 + ConPTY   /   $appName" -ForegroundColor Cyan
+  Write-Host "Pixel Manager 8.4.1   /   WebView2 + ConPTY   /   $appName" -ForegroundColor Cyan
   Write-Host "工作目錄  $work"
   Write-Host "請保留本視窗。桌面左欄輸入 /exit 結束。一般網頁模式可用 $entry -Manager -Web。"
   Start-Window813
  }elseif(!$Classic){
   Open-Local81
-  Write-Host 'Pixel Manager 8.4.0  ·  本機雙欄已啟動。保留本視窗，請在經理輸入 /exit 結束。'
+  Write-Host 'Pixel Manager 8.4.1  ·  本機雙欄已啟動。保留本視窗，請在經理輸入 /exit 結束。'
   Write-Host '瀏覽器未開啟時，可在核准的本機瀏覽器開啟以下一次工作階段專用網址。請勿分享。'
   if($WebTerminal){
    Write-Host "等網頁左欄就緒後啟動原生 $appName。請勿分享網址，使用 /exit 結束。"
@@ -234,6 +243,7 @@ try{
     foreach($folder in [IO.Directory]::GetDirectories($run)){
      if([IO.Path]::GetFileName($folder) -match '^(native(-[a-f0-9]{32})?|[0-9a-f]{32})$'){
       Assert-Plain81 $folder
+      if($vendor -eq 'antigravity'){Remove-AgyMcp841 $folder}
       foreach($file in [IO.Directory]::GetFiles($folder)){if([IO.Path]::GetFileName($file) -match '^(dashboard82|metrics82\.json|settings82\.json|thread\.json|[0-9a-f]{32}\.(req|out|tmp))$'){[IO.File]::Delete($file)}}
       [IO.Directory]::Delete($folder)
      }

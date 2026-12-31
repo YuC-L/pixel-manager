@@ -13,7 +13,9 @@ function Get-Launch82($Folder){
   $opts+=@('-c','tui.status_line_provider={server="pixel",tool="ember_status"}')
   if($cfg.theme){$opts+=@('-c','tui.theme="ember-pixel-ink"')}
   if($WebTerminal){Save-Text81 (Join-Path $Folder dashboard82) '1'}
- }elseif($WebTerminal){
+ }elseif($vendor -eq 'antigravity'){
+  $opts+=@(Get-AgyRestricted841 'native' $Folder $null $false)
+ }elseif($vendor -eq 'claude' -and $WebTerminal){
   # Scoped to this interactive manager, no writes to the user's Claude settings.
   $hook=Join-Path $engine 'ClaudeStatus.ps1'
   $file=Join-Path $Folder 'settings82.json'
@@ -35,7 +37,7 @@ function Test-TranscriptFolder82([string]$Path){
  Test-Same81 $Path $work
 }
 function Read-Log82([string]$Sid){
- if(!(Test-Id81 $Sid)){return}
+ if($vendor -eq 'antigravity' -or !(Test-Id81 $Sid)){return}
  $now=Get-Time81
  if($logCache82.sid -eq $Sid -and $now-$logCache82.at -lt 3200){return $logCache82}
  $out=@{sid=$Sid;at=$now;items=@();model='';effort='';context=$null;busy=$false}
@@ -262,7 +264,7 @@ function Complete-Transfer82($Request){
  if($move){
   if(!$nativeMode -and !(Test-Id81 $managerId)){throw '請先與原經理完成一回合對話。'}
   if(!$prev.canMove){throw '請使用圖形視窗或網頁終端進行交接。'}
-  if($managerBusy -or $nowMeter.busy -or ($pendingTurns.Count -and !($nativeMode -and $vendor -eq 'claude'))){throw '請等經理完成本次回覆後再交接。'}
+  if($managerBusy -or $nowMeter.busy -or ($pendingTurns.Count -and !($nativeMode -and $vendor -in 'claude','antigravity'))){throw '請等經理完成本次回覆後再交接。'}
   if($prev.sid -ne $nowMeter.sid -or $Request.idle -isnot [bool] -or !$Request.idle){throw '請核對原經理狀態。'}
   if($nativeMode){
    if(!$tty -or $tty.waiting -or $tty.ended -or $tty.page -cne $Request.page -or $tty.n -ne $Request.seq){throw '請等原終端資料送完再交接。'}

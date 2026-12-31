@@ -3,7 +3,20 @@
 'use strict'
 const desktop=location.origin==='https://pixel-manager813.invalid'&&location.pathname==='/index.html'&&!!window.chrome?.webview
 if(!desktop&&(location.protocol!=='http:'||location.hostname!=='127.0.0.1'))return
-const $=s=>document.querySelector(s),embedded=desktop?location.search!=='?mode=chat':location.hash.startsWith('#term-'),token=desktop?'':location.hash.slice(embedded?6:1)
+// The two platforms share rendering assets. The backend selects the CLI and
+// validates requests independently of this display hint.
+const query841=new URLSearchParams(location.search)
+const agy841=desktop?query841.get('platform')==='agy':location.hash.startsWith('#agy-')
+const hash841=location.hash.replace(/^#agy-/,'#')
+const $=s=>document.querySelector(s),embedded=desktop?query841.get('mode')!=='chat':hash841.startsWith('#term-'),token=desktop?'':hash841.slice(embedded?6:1)
+if(agy841){
+ document.documentElement.classList.add('agy841')
+ document.title='Antigravity Pixel Manager 8.4.1'
+ const brand=$('.brand')
+ for(const n of brand.childNodes)if(n.nodeType===3)n.textContent=n.textContent.replace('Claude','Antigravity')
+ $('#left strong').textContent='Antigravity CLI'
+ $('#miniBar strong').textContent='Antigravity 8.4.1'
+}
 if(!desktop&&!/^[0-9a-f]{64}$/.test(token)){
  document.body.textContent='找不到工作階段，請回 PowerShell 啟動經理。'
  throw Error('No Pixel Manager session')
@@ -51,7 +64,134 @@ let dims={cols:110,rows:34}
 const encode=new TextEncoder()
 // One scrollbar per xterm, including the incoming manager during a hand-off.
 // Read the live viewport. Do not mirror the transcript or inject CLI keystrokes.
+// Clipboard actions belong only to the visible xterm. Never send Enter.
+let clipSerial841=0
+function clipActive841(){
+ return side83?.shown?side83.t:terminal
+}
+function clipReady841(host){
+ return !!host && host===clipActive841() && host.root83.isConnected && !host.root83.inert &&
+  !gone && !halted && !clientError && !hold82 && !inCommit83 && !shutting83 &&
+  !(side83?.shown && side83.broken) && !host.term.options.disableStdin && !document.querySelector('dialog[open]')
+}
+function clipFallback841(host,selection){
+ if(!clipReady841(host))return
+ const copy=selection!==undefined
+ const dialog=item('dialog','','clipDialog841')
+ const title=item('strong',copy?'複製已選取的文字':'手動貼上文字')
+ const hint=item('p',copy?'按 Ctrl+C 複製，再關閉此視窗。':'請在下方按 Ctrl+V，確認內容後再按「帶入終端」。')
+ const field=item('textarea','','clipArea841')
+ field.spellcheck=false;field.readOnly=copy;field.value=selection||''
+ field.setAttribute('aria-label',title.textContent)
+ const close=item('button',copy?'關閉':'取消','secondary')
+ close.type='button';close.onclick=()=>dialog.close()
+ dialog.setAttribute('aria-label',title.textContent)
+ dialog.append(title,hint,field,close)
+ const serial=clipSerial841
+ if(!copy){
+  const add=item('button','帶入終端','secondary')
+  add.type='button';add.onclick=()=>{
+   const value=field.value;dialog.close()
+   if(serial===clipSerial841)clipPut841(host,value)
+  }
+  dialog.append(add)
+ }
+ dialog.onkeydown=e=>e.stopPropagation()
+ dialog.onclose=()=>{field.value='';dialog.remove();if(clipReady841(host))host.term.focus()}
+ document.body.append(dialog);dialog.showModal()
+ field.focus();if(copy)field.select()
+}
+function clipPut841(host,text){
+ if(!clipReady841(host)||!text)return
+ if(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(text))return showError('內容含有終端控制字元，已停止貼上。')
+ if(encode.encode(text).length>120000)return showError('內容超過 120 KB，請分段貼上。')
+ if(!host.term.modes.bracketedPasteMode&&/[\r\n]/.test(text)){
+  if(!confirm('終端尚未啟用多行貼上。要將換行改為空格再帶入嗎？'))return
+  text=text.replace(/[\r\n]+/g,' ')
+ }
+ if(clipReady841(host)){host.term.focus();host.term.paste(text)}
+}
+async function clipAction841(host,copy){
+ if(!clipReady841(host))return
+ const serial=++clipSerial841
+ const selection=copy?host.term.getSelection():undefined
+ if(copy&&!selection){showError('請先反白文字。全螢幕模式可按住 Shift 拖曳選取。');return}
+ try{
+  if(copy){
+   await navigator.clipboard.writeText(selection)
+   if(serial===clipSerial841&&clipReady841(host)){
+    if(host.term.getSelection()===selection)host.term.clearSelection()
+    host.term.focus()
+   }
+  }
+  else{
+   const text=await navigator.clipboard.readText()
+   if(serial===clipSerial841&&clipReady841(host)&&document.hasFocus()){
+    if(text)clipPut841(host,text);else showError('剪貼簿沒有純文字。')
+   }
+  }
+ }catch{if(serial===clipSerial841&&document.hasFocus())clipFallback841(host,selection)}
+}
+function installClipboard841(host){
+ const root=host.root83,term=host.term
+ // Intercept before xterm moves the selection. Let a mouse-aware TUI
+ // handle its own clicks unless Shift is held or there is a local selection.
+ let handled=false
+ const consume=e=>{e.preventDefault();e.stopImmediatePropagation()}
+ root.addEventListener('mousedown',e=>{
+  if(e.button!==2||!e.isTrusted||!term.element.contains(e.target))return
+  const tracking=term.modes.mouseTrackingMode
+  const copy=term.hasSelection()
+  handled=copy||e.shiftKey||!tracking||tracking==='none'
+  if(!handled)return
+  consume(e)
+  if(clipReady841(host)){term.focus();clipAction841(host,copy)}
+ },true)
+ root.addEventListener('mouseup',e=>{
+  if(e.button===2&&handled){consume(e);handled=false}
+ },true)
+ root.addEventListener('contextmenu',e=>{
+  if(term.element.contains(e.target))consume(e)
+ },true)
+ root.addEventListener('keydown',e=>{
+  if(!e.isTrusted||e.isComposing||e.keyCode===229||e.altKey||e.metaKey||!term.element.contains(e.target))return
+  const k=e.key.toLowerCase()
+  const insert=k==='insert'&&e.ctrlKey!==e.shiftKey
+  const copy=e.ctrlKey&&(k==='c'||insert)
+  if(!copy&&!(e.ctrlKey&&k==='v')&&!(e.shiftKey&&insert))return
+  if(copy&&k==='c'&&!term.hasSelection()&&!e.shiftKey)return
+  e.stopImmediatePropagation()
+  if(!clipReady841(host)||e.repeat){e.preventDefault();return}
+  // Ctrl+V uses the trusted paste event and works without a clipboard read grant.
+  if(k==='v'&&!e.shiftKey){++clipSerial841;return}
+  e.preventDefault()
+  clipAction841(host,copy)
+ },true)
+ root.addEventListener('paste',e=>{
+  if(!term.element.contains(e.target))return
+  e.stopImmediatePropagation();e.preventDefault()
+  ++clipSerial841
+  if(!e.isTrusted||!clipReady841(host))return
+  const text=e.clipboardData?.getData('text/plain')
+  if(text)clipPut841(host,text)
+  else showError('無法取得純文字，請使用上方的「貼上」。')
+ },true)
+ if($('#clipTools841'))return
+ const buttons=item('span','','clipTools841')
+ buttons.id='clipTools841'
+ for(const copy of [true,false]){
+  const b=item('button',copy?'複製':'貼上','clipBtn841')
+  b.type='button'
+  b.title=copy?'反白後按右鍵複製 · Ctrl+C、Ctrl+Shift+C、Ctrl+Insert':'無反白時按右鍵貼上 · Ctrl+V、Ctrl+Shift+V、Shift+Insert。程式接管滑鼠時按 Shift+右鍵'
+  b.addEventListener('mousedown',e=>e.preventDefault())
+  b.onclick=e=>{if(e.isTrusted)clipAction841(clipActive841(),copy)}
+  buttons.append(b)
+ }
+ $('#connection').before(buttons)
+}
+
 function mountRail834(host){
+ installClipboard841(host)
  const term=host.term,root=host.root83
  const rail=item('div','','rail834'),thumb=item('span','','thumb834')
  const id='screen834-'+(++screen834)
@@ -172,7 +312,7 @@ function banner(text){
  note.hidden=!text;note.textContent=text
 }
 function offerFallback(data){
- const head=data.source==='claude'?'Claude Code 已結束（'+data.code+'）':'網頁終端連線中斷'
+ const head=data.source===(agy841?'antigravity':'claude')?(agy841?'Antigravity CLI':'Claude Code')+' 已結束（'+data.code+'）':'網頁終端連線中斷'
  banner(head+' '+data.reason)
  const note=$('.ptyNote81'),choices=item('div','','recovery81')
  const back=btn('改用一般對話',async()=>{
@@ -180,7 +320,7 @@ function offerFallback(data){
   if(desktop)return
   if(!res.switched)throw Error('切換尚未完成。')
   gone=true
-  history.replaceState(null,'','/#'+token)
+  history.replaceState(null,'',agy841?'/#agy-'+token:'/#'+token)
   location.reload()
  })
  back.id='fallback81'
@@ -219,7 +359,7 @@ function kick(delay=0){
  wake=setTimeout(exchange,delay)
 }
 // Keep the browser wire format independent of PowerShell's empty/singleton array handling.
-const product815=$('#left strong').textContent.trim().startsWith('Claude')?'ccx':'cx'
+const product815=agy841?'agx':'ccx'
 let seenOutput815=false
 function focus815(force=false){
  if(!embedded||!terminal||gone||halted||document.querySelector('dialog[open]'))return
@@ -441,7 +581,7 @@ async function poll(){
     const node=$('#connection'),waiting=!halted&&d.inboxCount>0
     node.classList.toggle('pending814',waiting)
     node.textContent=halted?'已結束':waiting?'待讀 '+d.inboxCount+'　閒置時請說「讀取看板」':'互動終端'
-    node.title=waiting?'回覆或回報已保存在本次看板。若 Claude 已停止等待，請在左欄輸入「讀取看板」。':''
+    node.title=waiting?'回覆或回報已保存在本次看板。若經理已停止等待，請在左欄輸入「讀取看板」。':''
    }
    if(classicMode&&!$('#retro :is(input,textarea,select):focus'))drawList()
   }
@@ -493,7 +633,7 @@ async function run(op){
   if(value)await api({op,...key,value})
  }else if(op==='resumeText'){
   if(!t.resumeOK)throw Error('尚未取得可接續的對話。')
-  return info((cache.vendor==='codex'?'codex resume ':'claude --resume ')+t.thread+'\n\n請先核對專案目錄，接續前確認經理未在處理這張票。')
+  return info((agy841?'agy --conversation ':'claude --resume ')+t.thread+'\n\n請先核對專案目錄，接續前確認經理未在處理這張票。')
  }else if(op==='export'){
   const kind=prompt('輸入 reader、jira、pr、changes 或 tests','reader')
   if(kind)await info((await api({op,...key,kind})).message)
@@ -515,7 +655,8 @@ function drawList(){
  const rows=prevHistory?cache.past:cache.active, t=selected()
  const menu=item('section','','options81')
  for(const [op,label] of [['brief','工作摘要'],['cross','交叉驗收'],['round','新一輪'],['paths','路徑'],['budget','用量預警'],['width','經典欄寬'],['forget','管理記憶']])menu.append(btn(label,()=>run(op)))
- menu.append(btn('對話開啟方式',modes834),btn('系統更新',open84))
+ if(!agy841)menu.append(btn('對話開啟方式',modes834))
+ menu.append(btn('系統更新',open84))
  const list=item('section','','tickets81')
  list.append(btn(prevHistory?'H　回目前工單':'H　查看歷史',()=>{prevHistory=!prevHistory;current='';drawList()}))
  rows.forEach(x=>{const row=btn(x.id+'　'+x.title+'　·　'+x.label,()=>{current=x.ref;drawList()});row.classList.toggle('current81',t?.ref===x.ref);list.append(row)})
@@ -523,7 +664,7 @@ function drawList(){
  if(t){
   list.append(item('p',t.question||t.summary))
   if(t.desktopLabel)list.append(item('div',t.desktopLabel,'status834'))
-  for(const [op,label] of [['detail','完整詳情'],['read','工作紀錄'],['reply','回覆'],['desktop','桌面開啟'],['resumeText','續談指令'],['archive','封存／還原'],['export','匯出文件'],['drop','只移卡'],['recycle','刪對話與卡']]){
+  for(const [op,label] of [['detail','完整詳情'],['read','工作紀錄'],['reply','回覆'],['desktop',agy841?'終端續談':'桌面開啟'],['resumeText','續談指令'],['archive','封存／還原'],['export','匯出文件'],['drop','只移卡'],['recycle','刪對話與卡']]){
    if((op==='reply'&&!t.canReply)||(['desktop','resumeText'].includes(op)&&!t.resumeOK)||op==='recycle'&&!t.recycleOK)continue
    if(t.clearing&&!['read','detail','recycle'].includes(op))continue
    ops.append(btn(label,()=>run(op)))
@@ -562,7 +703,7 @@ async function mini(on){
   try{
    pip=await documentPictureInPicture.requestWindow({width:462,height:370})
    const w=pip,doc=w.document
-   doc.title='Pixel Manager 8.4.0'
+   doc.title='Pixel Manager 8.4.1'
    doc.body.style.cssText='margin:0;background:#0c151f;color:#e7f1ff;font:15px system-ui;text-align:center'
    const cv=doc.createElement('canvas'),ctx=cv.getContext('2d'),badge=doc.createElement('p'),back=doc.createElement('button')
    cv.style.cssText='display:block;width:100%;height:calc(100vh - 96px);object-fit:contain'
@@ -1045,7 +1186,7 @@ function open84(){
 }
 panel84.addEventListener('close',()=>{(origin84?.isConnected?origin84:$('#right')).focus()})
 function render84(){
- const d=latest84||{current:'8.4.0',status:'讀取中…',checking:true}
+ const d=latest84||{current:'8.4.1',status:'讀取中…',checking:true}
  const key=JSON.stringify([d,issue84])
  if(model84===key)return
  model84=key
@@ -1117,10 +1258,10 @@ new MutationObserver(()=>{
  grid.before(group)
  const mode=action82('對話開啟方式',()=>{menu82.close();$('#right').focus();modes834()},'mode834')
  mode.append(item('span',labels834[cache?.desktopMode]||labels834.batch))
- keyTag82(mode,'7');grid.after(mode)
+ if(!agy841){keyTag82(mode,'7');grid.after(mode)}
  const updates=action82('系統更新',()=>{menu82.close();$('#right').focus();open84()},'mode834')
  updates.append(item('span',latest84?.available?'新版本 '+latest84.version:'GitHub Releases'))
- keyTag82(updates,'9');mode.after(updates)
+ keyTag82(updates,'9');(agy841?grid:mode).after(updates)
  content82.querySelectorAll('[data-tool]').forEach((b,i)=>keyTag82(b,String(i+1)))
  content82.querySelectorAll('[data-fn]').forEach((b,i)=>keyTag82(b,'MPDUFKQ'[i]))
  content82.append(item('div','↑ ↓ 選取　Enter 開啟　Esc 返回　或直接按標示鍵','hint82'))
@@ -1162,6 +1303,7 @@ const paused83=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 function visible83(next,focus=false){
  if(!embedded||!terminal)return
  const nextOn=!!(side83&&next)
+ if(nextOn!==!!side83?.shown)++clipSerial841
  const setVisible=(el,v)=>{el.classList.toggle('shelved83',!v);el.inert=!v}
  setVisible(terminal.root83,!nextOn)
  if(side83){
@@ -1238,6 +1380,7 @@ function finish83(status){
   if(!side83||status.nextSeq!==side83.seq){halted=true;banner('新終端已接手，請重新整理視窗以取得最新畫面。')}
   else{
    const old=terminal
+   ++clipSerial841
    terminal=side83.t
    mainName83=side83.name
    seq=status.nextSeq;pending=null;keys=[];queued=0
@@ -1347,7 +1490,7 @@ function sync83(st){
 
 
 
-// 8.4.0 • Room coordinates are shared by both engines. +X is east, -Z is north.
+// 8.4.1 • Room coordinates are shared by both engines. +X is east, -Z is north.
 // Each workstation has a local origin at the chair, with +Z towards the desk.
 window.PM81.space831=(()=>{
  const {sin,cos,PI,tan,atan2}=Math

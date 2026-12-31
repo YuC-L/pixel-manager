@@ -1,4 +1,5 @@
 ﻿function Invoke-Edit81($T,$Name,$R){
+ if($vendor -eq 'antigravity'){throw 'Antigravity 工單僅支援唯讀。'}
  if(!$T.edit -or $T.state -ne 'working' -or $T.qa -or $T.scope -or $T.owner -ne $owner){throw '無修改權限。'}
  $info=Get-Project81 $T.project ''
  if(!(Test-Same81 $info.folder $T.cwd) -or $info.fingerprint -ne $T.rulesHash){throw '專案位置或規範改變，暫停。'}
@@ -60,9 +61,9 @@ function Process-Inbox81($Job){
   try{
    if(([IO.FileInfo]$q).Length -gt 1200000){throw '請求過大。'}
    $req=Get-Json81 $q
-   $isClaude=($Job.native -and $Job.role -eq 'manager' -and $vendor -eq 'claude' -and $nativeMode)
+   $nativeInbox=($Job.native -and $Job.role -eq 'manager' -and $vendor -in 'claude','antigravity' -and $nativeMode)
    if($relay83 -and $Job.role -eq 'manager' -and $req.name -notin 'dispatch_relay','dispatch_list','dispatch_report'){throw '交接核對中，限查詢清單、工單及核對。'}
-   if($isClaude -and $req.name -eq 'dispatch_wait'){
+   if($nativeInbox -and $req.name -eq 'dispatch_wait'){
     if(@($req.arguments.PSObject.Properties.Name|Where-Object {$_}).Count){throw 'dispatch_wait 不接受參數。'}
     # Defer only this request, so work, board and terminal remain responsive.
     $elapsed=([DateTime]::UtcNow-[IO.File]::GetLastWriteTimeUtc($q)).TotalSeconds
@@ -91,7 +92,7 @@ function Process-Inbox81($Job){
    if($Job.role -eq 'manager'){
     $before=ConvertTo-Text81 $b
     $result=Invoke-ManagerTool81 $req.name $req.arguments $Job.notice
-    if(!$relay83 -and $isClaude -and $req.name -eq 'dispatch_list'){
+    if(!$relay83 -and $nativeInbox -and $req.name -eq 'dispatch_list'){
      $take=$pendingTurns.Count
      $result.notifications=@($pendingTurns|ForEach-Object {$_.text})
     }
