@@ -27,9 +27,9 @@ if($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage'){throw '目前
 $utf8=[Text.UTF8Encoding]::new($false,$true)
 $choices=[Collections.Generic.List[object]]::new()
 $build841=@{
- '4aab173265cc83fbbff94ee1cc4b7f6e118b36dfc5485596537c9adc14ab944a'='Codex'
- 'cf0f992b070a5817de6245222242bea4c829722d222f49ce8686cf9164f692d8'='Claude'
- 'e9b3e0b65a02532517e69bc07550013fcf3b6ee170c079ceb44c19a9eed00c4e'='Both'
+ '6f64f0ac484fc6c92f2f81d83740846cc13ff33a4e4fd3206ab6a83682b3a1c7'='Codex'
+ 'c513f0b63e0591829789a8cf3e508350fe8f7949b4849cb315b5026295904288'='Claude'
+ 'e183b8d987ccd692bb646ab40d5b536e024c47e68714520c1c1f7570d4892aee'='Both'
  '748f560525c04648fc6580d13a4a846566fa24544584a7ebfb7eb8e32bff9f49'='Terminal'
 }
 $build84=@{

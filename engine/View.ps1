@@ -6,7 +6,8 @@ $ProgressPreference='SilentlyContinue'
 $utf=[Text.UTF8Encoding]::new($false)
 $writer=[IO.StreamWriter]::new([Console]::OpenStandardOutput(),$utf,8192,$false)
 $writer.AutoFlush=$true
-$reader=[IO.StreamReader]::new([Console]::OpenStandardInput(),$utf,$false,8192,$false)
+# Windows PowerShell may emit a BOM when it creates a redirected stdin writer.
+$reader=[IO.StreamReader]::new([Console]::OpenStandardInput(),$utf,$true,8192,$false)
 $uiVendor=if($Vendor -eq 'antigravity'){'claude'}else{$Vendor}
 $appName=if($Vendor -eq 'antigravity'){'Antigravity CLI'}elseif($Vendor -eq 'claude'){'Claude Code'}else{'Codex'}
 $url='https://pixel-manager813.invalid/index.html' 
