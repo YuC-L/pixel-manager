@@ -5,7 +5,8 @@ param([Parameter(Mandatory)][ValidateSet('codex','claude','antigravity')][string
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 $utf=[Text.UTF8Encoding]::new($false)
-$rx=[IO.StreamReader]::new([Console]::OpenStandardInput(),$utf,$false,8192,$false)
+# Windows PowerShell may emit a BOM when it creates a redirected stdin writer.
+$rx=[IO.StreamReader]::new([Console]::OpenStandardInput(),$utf,$true,8192,$false)
 $tx=[IO.StreamWriter]::new([Console]::OpenStandardOutput(),$utf,8192,$false)
 $tx.AutoFlush=$true
 $tx=[IO.TextWriter]::Synchronized($tx)

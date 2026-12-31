@@ -64,7 +64,7 @@ function Read-PixelCleanup834 {
 }
 $cleanupDir=Join-Path $PSScriptRoot 'Remove-Older'
 $integrity834=@{
- 'Review-PixelBackups834.ps1'='2aad0b31ae43ddc9e688d0aa6e6fa3768e6254be28b87400555288190785818a'
+ 'Review-PixelBackups834.ps1'='2797d418e256e7f5027180a55b6f07ccaf32d54b8c287be3382b0725242b3300'
  'Legacy.json'='548a9a7ac493f0bfc942742ad7488d1365b9c91fa497a8e428455ba1d4f1bf7b'
  'Remove-Older.ps1'='fd0b4cf8a7878276d3c23d75901fb55296af619a8695b7b28f8a01083048e6ff'
  'Clear-PixelBackups.ps1'='654a4981bcb024a52193d0bdba388cb54e35544b16f8afec41a9f933088b5517'
@@ -224,7 +224,7 @@ foreach($p in $selected){
  if($existing -and $existing.Source -ne 'PixelManager81'){Write-Warning "$name 已有同名指令，安裝後請使用 PixelManager81\$name。若選擇移除舊版，可在安裝後核對舊啟動區塊。"}
 }
 $manifest=Join-Path $PSScriptRoot 'files.json'
-if((Get-FileHash -LiteralPath $manifest -Algorithm SHA256).Hash -ne '02248691233b0d9c3a839c3c51d33465c3225f8870150f91ff1a208ed9a141ce'){
+if((Get-FileHash -LiteralPath $manifest -Algorithm SHA256).Hash -ne '930d8a74fc74cff97af07b13af9aa429dbb579f1db70b75b030e787ff772be5f'){
  throw '安裝清單與 8.4.1 不符，未安裝或清理。請使用完整解壓縮的安裝包。'
 }
 $contents=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($manifest))
