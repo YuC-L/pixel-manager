@@ -357,7 +357,10 @@ while([IO.Directory]::Exists($Session) -and ![IO.File]::Exists((Join-Path $Sessi
    'W'{$null=Request-Office81 @{op='width';value=[int](Read-Host '寬度 27 32 35 40')}}
    'P'{
     foreach($p in (Request-Office81 @{op='plans'}).plans){
-     $p.tickets|Format-List code,project,repo,details,edit,selection,after|Out-Host
+     foreach($ticket in $p.tickets){
+      $ticket|Format-List code,project,repo,title,details,edit,selection,after|Out-Host
+      if($ticket.files){Write-Host '核准修改範圍（僅下列檔案）' -ForegroundColor Yellow;foreach($f in $ticket.files){Write-Host "  $f"}}
+     }
      $s=Read-Host 'Y 核准  N 取消  Enter 返回'
      if($s -in 'Y','N'){$null=Request-Office81 @{op='decide';id=$p.id;key=$p.key;action=if($s -eq 'Y'){'approve'}else{'cancel'}}}
     }

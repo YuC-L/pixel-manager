@@ -9,9 +9,12 @@ $tools=@((ConvertFrom-Json ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'too
 $instructions=if($Role -eq 'manager'){[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Manager.md'))}else{'Only claim and edit the user-approved files in the current ticket. No other write access.'}
 $isNative=($Role -eq 'manager' -and [IO.Path]::GetFileName($Box) -match '^native(-[a-f0-9]{32})?$')
 if($Antigravity){
- if($Role -ne 'manager' -or $ClaudeTerminal){throw 'Antigravity 看板角色不符。'}
+ if($ClaudeTerminal -or ($Role -eq 'edit' -and [IO.Path]::GetFileName($Box) -cnotmatch '^[a-f0-9]{32}\z')){throw 'Antigravity 看板角色不符。'}
  . (Join-Path $PSScriptRoot 'Antigravity.ps1')
- $instructions=Get-AgyGuide841 -Interactive:$isNative
+ if($Role -eq 'manager'){
+  Set-AgyPlanSchema842 $tools
+  $instructions=Get-AgyGuide841 -Interactive:$isNative
+ }
 }
 if($ClaudeTerminal -and !$isNative){throw '此對話不可啟用經理收件匣。'}
 . (Join-Path $PSScriptRoot 'Telemetry.ps1')
@@ -33,7 +36,7 @@ while($null -ne ($row=$inStream.ReadLine())){
    'initialize'{
     $pv=$msg.params.protocolVersion
     if($pv -notmatch '^\d{4}-\d\d-\d\d$'){$pv='2025-06-18'}
-    $resp.result=@{protocolVersion=$pv;serverInfo=@{name='pixel';version='8.4.1'};capabilities=@{tools=@{}};instructions=$instructions}
+    $resp.result=@{protocolVersion=$pv;serverInfo=@{name='pixel';version='8.4.2'};capabilities=@{tools=@{}};instructions=$instructions}
     if($nativeBoard){$resp.result.capabilities.resources=@{}}
    }
    'resources/list'{$resp.result=@{resources=@()}}
