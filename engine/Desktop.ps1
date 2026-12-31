@@ -1,4 +1,56 @@
-﻿function Invoke-Server81($Operation,$Card,$Kind='chat',$Plan=$null){
+﻿# These errors are local to one ticket. Do not include transcript data or server stack traces.
+function Get-DeleteError843($Method,$ErrorInfo){
+ $why=[string]$ErrorInfo.message
+ $code=if([string]$ErrorInfo.code -match '^-?\d+$'){[string]$ErrorInfo.code}else{'無結果'}
+ $hint=switch -Regex ($why){
+  'fork|history.*referenc|attached child|subagent|descendant|child thread' {'分支歷史或附屬對話仍引用此紀錄。請保留相關對話並核對關聯。';break}
+  'already in use|writer|lock|busy|another process|sharing violation|currently active|os error (32|33)\b' {'可能仍有程序占用。請關閉這張工作對話，待寫入停止後再核對。';break}
+  'permission denied|access.*denied|read.only|os error 5\b' {'本機儲存權限不足。請核對帳號與檔案權限。';break}
+  'method not found|unsupported|not supported|unknown method|experimental' {'請確認目前選用的 Codex CLI 支援此操作。';break}
+  'not found|not loaded|no rollout|no such file' {'請使用「核對原對話」檢查本機紀錄與索引。';break}
+  default {'請在經典看板核對原對話狀態。'}
+ }
+ # Expose the server reason locally in plain text without displaying arbitrary error.data.
+ $summary=Limit-Text81 (Format-Label834 $why) 180
+ if($summary){$summary="　$summary"}
+ "Codex $Method ($code)　$hint$summary　保留卡片及派工文件。"
+}
+function Test-AbsentError843($ErrorInfo,[string]$Id,[bool]$Acknowledged){
+ if($null -eq $ErrorInfo -or $ErrorInfo.code -notin -32600,-32602,-32000,-32001){return $false}
+ $why=([string]$ErrorInfo.message).Trim()
+ if(!$Acknowledged -and !$why.Contains($Id)){return $false}
+ if($why -match '[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}' -and $Matches[0] -cne $Id){return $false}
+ if($why -match '(?i)fail|permission|denied|database|locked|missing parameter|invalid'){return $false}
+ if($why -ceq "thread not loaded: $Id"){return $true}
+ return $why -match '^(?i)(?:(thread|rollout|session)\b.{0,110}\b(not found|does not exist|deleted)\b|no (rollout|thread|session) found\b|could not find (a )?(thread|rollout|session)\b)'
+}
+function Assert-Unlocked843([string]$Path,[string]$Label){
+ Confirm-Plain834 $Path
+ try{$handle=[IO.File]::Open($Path,'Open','Read','None');$handle.Dispose()}
+ catch{throw "$Label 無法獨佔讀取，可能已被占用、移動或拒絕存取。請關閉此對話與文件後重新核對。"}
+}
+# An empty UI or a failed read alone never proves absence. Enumerate with errors
+# propagated, including archived and compressed rollouts. Do not follow links.
+function Assert-LocalAbsent843([string]$Base,[string]$Id,[bool]$Claude){
+ $names=if($Claude){@('projects')}else{@('sessions','archived_sessions')}
+ if(!(Test-Id81 $Id)){throw '原對話 ID 無效。'}
+ Confirm-Plain834 $Base
+ $roots=@([IO.Directory]::GetDirectories($Base))
+ $scanned=0
+ foreach($name in $names){
+  $top=Join-Path $Base $name
+  if($roots -notcontains $top){if($name -eq 'archived_sessions'){continue};throw '無法確認本機工作紀錄根目錄。'}
+  $pending=[Collections.Generic.Stack[string]]::new();$pending.Push($top)
+  while($pending.Count){
+   if((++$scanned) -gt 6000){throw '紀錄目錄過多，無法完整核對。已保留資料。'}
+   $d=$pending.Pop()
+   if(([IO.File]::GetAttributes($d) -band ([IO.FileAttributes]::ReparsePoint -bor [IO.FileAttributes]::Offline))){throw '無法排除連結或離線對話，已保留資料。'}
+   if([IO.Directory]::GetFileSystemEntries($d,"*$Id*").Length){throw '仍有原 ID 的本機紀錄或附屬目錄，請另行核對。卡片與文件已保留。'}
+   foreach($sub in [IO.Directory]::GetDirectories($d)){$pending.Push($sub)}
+  }
+ }
+}
+function Invoke-Server81($Operation,$Card,$Kind='chat',$Plan=$null){
  $deleted834=@{seen=$false}
  $pr=Start-Process81 $cli @('app-server','--listen','stdio://') $work
  $errTask=$pr.StandardError.ReadToEndAsync();$watch=[Diagnostics.Stopwatch]::StartNew()
@@ -11,19 +63,21 @@
    $obj=ConvertFrom-Json $row
    if($obj.method -ceq 'thread/deleted' -and $Card -and $obj.params.threadId -ceq $Card.thread){$deleted834.seen=$true}
    if($obj.method -or $obj.id -ne $Number){continue}
-   if($Number -eq 6 -and $Method -ceq 'thread/read' -and $obj.error -and $null -eq $obj.result){
-    $why=[string]$obj.error.message
-    if($Card.deletePending834 -and $Card.cleared834 -ceq "$Kind/$($Card.ref)/$($Card.thread)" -and $obj.error.code -eq -32600 -and $why -ceq "thread not loaded: $($Card.thread)"){return 'absent834'}
-    if($why -match '(?i)(thread|rollout|session).{0,160}(not found|does not exist|not available|deleted)|no (rollout|thread|session) (found|available)|could not find (a )?(thread|rollout|session)' -or ($deleted834.seen -and $why -match '(?i)not found|no such file')){return 'absent834'}
-    throw 'Codex 已回覆刪除，但無法再次核對原 ID。已保留卡片與文件，請稍後重試。'
+   if($obj.error -or $null -eq $obj.result){
+    if($Operation -eq 'catalog'){throw "Codex 未確認 $Method。"}
+    if($Method -ceq 'thread/read' -and $obj.error -and $null -eq $obj.result){
+     $ack=($Number -eq 6 -and $Card.deletePending834 -and $Card.cleared834 -ceq "$Kind/$($Card.ref)/$($Card.thread)")
+     if(($ack -or $Operation -eq 'inspect') -and (Test-AbsentError843 $obj.error $Card.thread $ack)){return 'absent834'}
+     if($ack -and $deleted834.seen -and $obj.error.message -match '^(?i)(not found|no such file)\b'){return 'absent834'}
+    }
+    throw (Get-DeleteError843 $Method $obj.error)
    }
-   if($obj.error -or $null -eq $obj.result){throw "Codex 未確認 $Method。"}
    return $obj.result
   }
-  throw 'Codex 本機服務未回應。'
+  throw "Codex $Method 本機服務未回應，請關閉預覽並核對原對話。請勿連續重試。"
  }
  try{
-  $params834=@{clientInfo=@{name='pixel_board';title='Pixel Manager';version='8.4.2'}}
+  $params834=@{clientInfo=@{name='pixel_board';title='Pixel Manager';version='8.4.3'}}
   if($Operation -ne 'catalog'){$params834.capabilities=@{experimentalApi=$true}}
   $init=Call-Server81 1 'initialize' $params834
   Write-Input81 $pr '{"method":"initialized"}'
@@ -40,26 +94,62 @@
    }
    return
   }
-  if($Operation -notin 'delete','checkGone'){throw '未知操作。'}
+  if($Operation -notin 'delete','checkGone','inspect'){throw '未知操作。'}
   $rollout834=''
   $ch=if($env:CODEX_HOME){$env:CODEX_HOME}else{Join-Path $HOME '.codex'}
   if(!$init.codexHome -or !(Test-PathMatch834 $init.codexHome $ch)){throw '無法核對 Codex 設定目錄。'}
-  if($Operation -eq 'delete'){
+  if($Operation -in 'delete','inspect'){
    $obj=Call-Server81 2 'thread/read' @{threadId=$Card.thread;includeTurns=$false}
+   $absent=($obj -is [string] -and $obj -ceq 'absent834')
    $thread=$obj.thread
-   if(!$thread.cwd -or !(Test-PathMatch834 $thread.cwd $Card.cwd) -or $thread.id -cne $Card.thread -or $thread.ephemeral -or $thread.parentThreadId -or $thread.status.type -notin 'notLoaded','idle' -or $thread.source -ne 'exec'){throw '無法核對派工對話的來源、工作目錄或閒置狀態，已保留卡片與文件。'}
+   if(!$absent -and $thread.status.type -notin 'notLoaded','idle'){throw 'Codex 對話正在使用或無法確認閒置，請先結束該回合。'}
+   if(!$absent -and (!$thread.cwd -or !(Test-PathMatch834 $thread.cwd $Card.cwd) -or $thread.id -cne $Card.thread -or $thread.ephemeral -or $thread.parentThreadId -or $thread.source -ne 'exec')){throw '無法核對派工對話的來源、工作目錄或閒置狀態，已保留卡片與文件。'}
    # Deleting a root also deletes all its children. Refuse to cross the single-ticket boundary.
    foreach($archiveFlag in $false,$true){
     $i=3+[int]$archiveFlag
     $page=Call-Server81 $i 'thread/list' @{parentThreadId=$Card.thread;limit=1;modelProviders=@();archived=$archiveFlag;sourceKinds=@('cli','vscode','exec','appServer','subAgent','subAgentReview','subAgentCompact','subAgentThreadSpawn','subAgentOther','unknown')}
     if($page.data -isnot [array] -or $page.data.Count -or $page.nextCursor){throw '有下層對話或無法排除下層對話，未刪除。'}
    }
+   # Check direct fork metadata in the recent local index. The Codex store
+   # enforces final reference and writer locks atomically on thread/delete.
+   # For orphan recovery require a complete active + archived index scan.
+   $pageId=20
+   foreach($archiveFlag in $false,$true){
+    $cursor=$null
+    do{
+     $q=@{limit=100;modelProviders=@();archived=$archiveFlag;sourceKinds=@('cli','vscode','exec','appServer','subAgent','subAgentReview','subAgentCompact','subAgentThreadSpawn','subAgentOther','unknown');useStateDbOnly=$true}
+     if($cursor){$q.cursor=$cursor}
+     $page=Call-Server81 $pageId 'thread/list' $q
+     $pageId++
+     if($page.data -isnot [array]){throw '無法核對對話索引。'}
+     foreach($entry in $page.data){
+      if($entry.forkedFromId -eq $Card.thread -or $entry.parentThreadId -eq $Card.thread){throw '有其他分支或子對話引用原對話，請保留並核對。'}
+      if($absent -and $entry.id -eq $Card.thread){throw '仍有原對話索引。請稍後重新核對，不要直接移卡。'}
+     }
+     $cursor=$page.nextCursor
+     if($absent -and $cursor -and $pageId -ge 42){throw '對話索引過大，無法完整確認原 ID 已不存在。'}
+    }while($absent -and $cursor)
+   }
+   if($absent){
+    Assert-LocalAbsent843 $ch $Card.thread $false
+    return 'absent843'
+   }
    $rollout834=[string]$thread.path
    if($rollout834 -and [IO.Path]::IsPathRooted($rollout834)){
+    if($rollout834.StartsWith('\\?\')){$rollout834=$rollout834.Substring(4)}
     $rollout834=[IO.Path]::GetFullPath($rollout834)
     $base834=[IO.Path]::GetFullPath($ch).TrimEnd('\','/')+[IO.Path]::DirectorySeparatorChar
     if(!$rollout834.StartsWith($base834,[StringComparison]::OrdinalIgnoreCase)){$rollout834=''}
    }else{$rollout834=''}
+   if(!$rollout834){throw '本機紀錄路徑無法核對，請先檢查這台電腦的 Codex 設定。'}
+
+   $plain843=$rollout834 -replace '\.zst$',''
+   $seen843=$false
+   foreach($rp in @($plain843,($plain843+'.zst'))){
+    if([IO.File]::Exists($rp)){Assert-Unlocked843 $rp 'Codex 原對話';$seen843=$true}
+   }
+   if(!$seen843){throw '本機原檔與索引不一致，請先核對原對話。'}
+   if($Operation -eq 'inspect'){return 'present843'}
    if($Plan){Assert-PreviewFiles834 $Plan}
    $confirm=Call-Server81 5 'thread/delete' @{threadId=$Card.thread}
    if((ConvertTo-Text81 $confirm) -cne '{}'){throw 'Codex 未確認永久刪除，請核對桌面版。卡片與文件已保留。'}
@@ -70,6 +160,10 @@
   $gone=Call-Server81 6 'thread/read' @{threadId=$Card.thread;includeTurns=$false}
   if($gone -cne 'absent834'){throw 'Codex 回覆已刪除，但仍能讀到原對話。已保留卡片與文件，請關閉原對話後重新核對。'}
   if($Card.checkRollout834 -and !([string]$Card.checkRollout834).StartsWith('\\') -and [IO.File]::Exists([string]$Card.checkRollout834)){throw '原對話的本機紀錄仍存在，暫時保留卡片及文件。請關閉該對話後再核對。'}
+  if($Card.checkRollout834){
+   $plain843=([string]$Card.checkRollout834) -replace '\.zst$',''
+   if([IO.File]::Exists($plain843) -or [IO.File]::Exists($plain843+'.zst')){throw '仍可見本機紀錄，請稍後接續核對。'}
+  }
   $Card.deletePending834=$false
   Save-Board81
   return 'Codex 已確認永久刪除，並已核對原 ID 無法讀取。'
@@ -121,8 +215,8 @@ function Get-Catalog81{
   foreach($name in 'sonnet','opus','haiku'){[pscustomobject]@{model=$name;efforts=@('low','medium','high','xhigh','max')}}
  }else{Invoke-Server81 'catalog' $null}
 }
-function Assert-Chat81($T){
- if($T.cleared834 -or $T.thread -isnot [string]){throw '無法核對原對話，請先檢查看板。'}
+function Assert-Chat81($T,[switch]$Inspect){
+ if(($T.cleared834 -and !$Inspect) -or $T.thread -isnot [string]){throw '無法核對原對話，請先檢查看板。'}
  if(!(Test-Id81 $T.thread) -or $T.thread -eq $managerId -or $T.state -in 'working','queued' -or $T.audit -eq 'running' -or @($b.tasks|Where-Object thread -eq $T.thread).Count -ne 1){throw '請先核對對話與執行狀態。'}
  $info=Get-Project81 $T.project $T.scope
  if(!(Test-Same81 $info.folder $T.cwd)){throw '專案不符。'}
@@ -148,15 +242,40 @@ function Open-Chat81($T){
  }
  @{message='已提出開啟原對話要求，請核對桌面版。'}
 }
-function Remove-Chat81($T){
- Assert-Chat81 $T
+function Get-ClaudeArchiveRoot843 {Join-Path $HOME '.claude'}
+function Remove-Chat81($T,[switch]$Inspect){
+ Assert-Chat81 $T -Inspect:$Inspect
  if($vendor -ne 'claude'){throw '請透過看板確認原對話。'}
- $cd=Join-Path $HOME '.claude'
+ $cd=Get-ClaudeArchiveRoot843
  if($env:CLAUDE_CONFIG_DIR -and !(Test-Same81 $env:CLAUDE_CONFIG_DIR $cd)){throw '請由 Claude 管理自訂儲存目錄。'}
  $slug=($T.cwd -creplace '[^a-zA-Z0-9]','-')
  $projects=Join-Path $cd 'projects';$dir=Join-Path $projects $slug
  $file=Join-Path $dir ($T.thread+'.jsonl');$side=Join-Path $dir $T.thread
  foreach($p in $cd,$projects,$dir,$file,$side){Assert-Plain81 $p}
+ if(![IO.Directory]::Exists($dir)){throw '找不到同帳號的 Claude 專案紀錄目錄，請先核對工作位置。'}
+ # Never recycle unrelated descendants. Read only sibling header metadata.
+ if([IO.Directory]::Exists($side)){
+  foreach($child in [IO.Directory]::GetFileSystemEntries($side)){
+   Confirm-Plain834 $child
+   if([IO.Path]::GetFileName($child) -eq 'subagents' -or $child -match '\.jsonl$'){throw '存在 Claude 附屬對話，請先核對原對話的關聯。'}
+  }
+ }
+ foreach($other in [IO.Directory]::GetFiles($dir,'*.jsonl')){
+  if($other -eq $file){continue}
+  Confirm-Plain834 $other
+  $header=[IO.File]::Open($other,'Open','Read','ReadWrite, Delete')
+  try{
+   $sample=[byte[]]::new([int][Math]::Min(16384,$header.Length))
+   $n=$header.Read($sample,0,$sample.Length)
+   $text=[Text.Encoding]::UTF8.GetString($sample,0,$n)
+   if($text -match ('"(?i:forkedFromSessionId|parentSessionId|forkedFrom|originalSessionId)"\s*:\s*"'+[regex]::Escape($T.thread)+'"')){throw '其他 Claude 對話仍引用這張原票，請核對分支或子對話。'}
+  }finally{$header.Dispose()}
+ }
+ if($Inspect -and ![IO.File]::Exists($file)){
+  Assert-LocalAbsent843 $cd $T.thread $true
+  return 'absent843'
+ }
+ Assert-Unlocked843 $file 'Claude 本機紀錄'
  $read=[IO.File]::Open($file,'Open','Read','None')
  try{
   $buf=[byte[]]::new([int][math]::Min(524288,$read.Length));$n=$read.Read($buf,0,$buf.Length)
@@ -170,12 +289,14 @@ function Remove-Chat81($T){
   }
   if(!$ok){throw '未找到可核對的對話紀錄。'}
  }finally{$read.Dispose()}
+ if($Inspect){return 'present843'}
  $tr=Join-Path $home81 'recycle';New-Directory81 $tr
  $dest=Join-Path $tr (New-Id81);New-Directory81 $dest
  $saved=Join-Path $dest ($T.thread+'.jsonl')
  [IO.File]::Move($file,$saved)
  try{if([IO.Directory]::Exists($side)){[IO.Directory]::Move($side,(Join-Path $dest $T.thread))}}
  catch{[IO.File]::Move($saved,$file);throw}
+ if(![IO.File]::Exists($saved) -or [IO.File]::Exists($file) -or [IO.Directory]::Exists($side)){throw 'Claude 回收位置核對未通過。卡片與文件保留，請核對原對話。'}
  $dest
 }
 function Send-Native81([string]$Text){
@@ -196,7 +317,7 @@ function Send-Native81([string]$Text){
 # The board lock owns all transitions. No external launches from restore, polling or reviews.
 function Initialize-Desktop834 {
  if(!$b.PSObject.Properties['desktopMode834']){
-  Add-Member -InputObject $b -NotePropertyName desktopMode834 -NotePropertyValue 'batch'
+  Add-Member -InputObject $b -NotePropertyName desktopMode834 -NotePropertyValue 'each'
  }elseif($b.desktopMode834 -cnotin 'manual','each','batch'){$b.desktopMode834='manual'}
  if($vendor -eq 'antigravity'){$b.desktopMode834='manual'}
  $script:openNext834=0L
@@ -219,12 +340,12 @@ function Get-DesktopLabel834($Card){
  if($Card.deletePending834){return '已收到刪除回覆，請再核對原 ID。'}
  if($Card.cleared834){return '原對話已處理，請繼續清理卡片。'}
  switch($Card.desktop834.state){
-  'pending'{if($b.desktopMode834 -eq 'batch'){return '待整批結案後依序開啟'};return '等候開啟'}
+  'pending'{if($Card.qa){return '審查完成，等候開啟'};if($b.desktopMode834 -eq 'batch'){return '待整批結案後依序開啟'};return '等候開啟'}
   'manual'{return '手動開啟'}
   'sending'{return '正在送出開啟要求'}
   'sent'{return '已送出開啟要求，請在桌面版核對'}
   'opened'{return '已手動送出開啟要求'}
-  'failed'{return '未能送出。請檢查桌面版，再用「桌面開啟」重試。'}
+  'failed'{if($Card.desktop834.note){return [string]$Card.desktop834.note};return '未能送出。請檢查桌面版，再用「桌面開啟」重試。'}
   'unknown'{return '上次送出時中斷，請手動確認。'}
   'skipped'{return '已略過自動開啟'}
   default{return ''}
@@ -233,6 +354,11 @@ function Get-DesktopLabel834($Card){
 function Set-DesktopMode834($R){
  if($vendor -eq 'antigravity' -and $R.value -ne 'manual'){throw 'Antigravity 只提供手動終端續談。'}
  if($R.value -isnot [string] -or $R.value -cnotin 'manual','each','batch'){throw '無效的對話開啟方式。'}
+ if($vendor -in 'codex','claude' -and $R.PSObject.Properties['manager843']){
+  if($R.manager843 -isnot [bool] -or $R.review843 -isnot [bool]){throw '請核對桌面自動開啟選項。'}
+  $b.managerDesktop843=$R.manager843;$b.reviewDesktop843=$R.review843
+  if(!$R.review843){foreach($card in $b.tasks){if($card.qa -and $card.desktop834.state -eq 'pending'){$card.desktop834.state='manual'}}}
+ }
  $b.desktopMode834=$R.value
  if($R.value -eq 'manual'){
   foreach($card in $b.tasks){if($card.desktop834.state -eq 'pending'){$card.desktop834.state='manual'}}
@@ -243,15 +369,15 @@ function Set-DesktopMode834($R){
  return @{mode=$b.desktopMode834;message='已儲存這個看板的對話開啟方式。'}
 }
 function Add-DesktopReady834($Card){
- if(!$Card -or $Card.state -ne 'done' -or $Card.qa -or $Card.legacy -or $Card.archived -or $Card.cleared834){return}
+ if(!$Card -or $Card.state -ne 'done' -or ($Card.qa -and !$b.reviewDesktop843) -or $Card.legacy -or $Card.archived -or $Card.cleared834){return}
  if(!(Test-Id81 $Card.thread) -or $Card.batch -cnotmatch '^[a-f0-9]{32}\z'){return}
  if($Card.desktop834.thread -eq $Card.thread){return}
  if($b.desktopMode834 -eq 'manual'){Set-DesktopMark834 $Card 'manual'}else{Set-DesktopMark834 $Card 'pending'}
 }
 function Test-DesktopEligible834($Card){
- if(!$Card -or $Card.desktop834.state -ne 'pending' -or $b.desktopMode834 -eq 'manual' -or $Card.cleared834 -or $Card.archived -or $Card.qa -or $Card.legacy -or $Card.state -ne 'done' -or $Card.audit -eq 'running'){return $false}
+ if(!$Card -or $Card.desktop834.state -ne 'pending' -or $b.desktopMode834 -eq 'manual' -or $Card.cleared834 -or $Card.archived -or ($Card.qa -and !$b.reviewDesktop843) -or $Card.legacy -or $Card.state -ne 'done' -or $Card.audit -eq 'running'){return $false}
  if($Card.thread -cne $Card.desktop834.thread -or $Card.batch -cnotmatch '^[a-f0-9]{32}\z' -or $jobs.ContainsKey($Card.id)){return $false}
- if($b.desktopMode834 -eq 'batch'){
+ if(!$Card.qa -and $b.desktopMode834 -eq 'batch'){
   foreach($other in $b.tasks){
    if($other.batch -ne $Card.batch -or $other.legacy -or $other.qa){continue}
    if($other.state -notin 'done','cancelled' -or $other.audit -eq 'running'){return $false}
@@ -272,7 +398,7 @@ function Save-DesktopState834 {
   return $false
  }
 }
-function Complete-Desktop834($Card,[bool]$Ok){
+function Complete-Desktop834($Card,[bool]$Ok,[string]$Note=''){
  if(!$Card){return}
  $script:openNext834=(Get-Time81)+1700
  if($Ok){
@@ -280,7 +406,9 @@ function Complete-Desktop834($Card,[bool]$Ok){
   Show-DesktopNotice834 "$($Card.id)　已送出原對話的桌面開啟要求。"
  }else{
   $Card.desktop834.state='failed'
-  Show-DesktopNotice834 "$($Card.id)　桌面開啟失敗。請核對桌面版，從歷史工單手動重試。"
+  if(!$Note){$Note=Get-DesktopError843 ''}
+  Add-Member -InputObject $Card.desktop834 -NotePropertyName note -NotePropertyValue $Note -Force
+  Show-DesktopNotice834 "$($Card.id)　$Note"
  }
  $null=Save-DesktopState834
 }
@@ -309,6 +437,9 @@ function Read-DesktopCli834{
  $ok=$false
  try{
   $ok=(!$expired -and $job.proc.ExitCode -eq 0)
+  if(!$ok -and $job.phase -eq 'launch'){
+   $reason843=if($job.err.IsCompleted -and $job.out.IsCompleted){$job.err.Result+' '+$job.out.Result}else{''}
+  }
   if($job.phase -eq 'probe'){
    $info=if($ok){$job.out.Result+"`n"+$job.err.Result}else{''}
    $script:openHelp834=($ok -and $info -match '(?m)(^|\s)--desktop(\s|$)' -and $info -match '(?m)(^|\s)--resume(\s|,|$)')
@@ -318,7 +449,7 @@ function Read-DesktopCli834{
  $script:openDirty834=$true
  if($job.phase -eq 'probe'){return}
  $card=$b.tasks|Where-Object {$_.ref -eq $job.ref -and $_.thread -eq $job.thread}|Select-Object -First 1
- if($card -and $card.desktop834.state -eq 'sending'){Complete-Desktop834 $card $ok}
+ if($card -and $card.desktop834.state -eq 'sending'){if($ok){Complete-Desktop834 $card $true}else{Complete-Desktop834 $card $false (Get-DesktopError843 $reason843 $expired)}}
 }
 function Update-Desktop834{
  if($vendor -eq 'antigravity'){return}
@@ -343,7 +474,7 @@ function Update-Desktop834{
     Complete-Desktop834 $card $true
    }elseif($vendor -eq 'claude'){Start-DesktopCli834 $card 'launch'}
    else{throw '未支援的桌面平台。'}
-  }catch{Complete-Desktop834 $card $false}
+  }catch{Complete-Desktop834 $card $false (Get-DesktopError843 $_.Exception.Message)}
   return
  }
 }
@@ -434,17 +565,45 @@ function Assert-PreviewFiles834($Plan){
  $fresh=Get-BoardFiles834 $Plan.ticket
  if($fresh.signature -cne $Plan.signature){throw '工單或文件已變更。請重新核對刪除清單。'}
 }
-function New-DeletePreview834($Card){
+function Get-Original843($Card){
+ Assert-Chat81 $Card -Inspect
+ if($vendor -eq 'codex'){return Invoke-Server81 'inspect' $Card}
+ if($vendor -eq 'claude'){return Remove-Chat81 $Card -Inspect}
+ throw '此平台無法核對原對話。'
+}
+function Revoke-Preview843([string]$Token){
+ if(!$purgePreview834 -or !$Token){return}
+ if($purgePreview834.items.ContainsKey($Token)){$purgePreview834.items.Remove($Token)}
+ if(!$purgePreview834.items.Count){$script:purgePreview834=$null}
+}
+function New-DeletePreview834($Card,[bool]$Multi=$false,[bool]$Inspect=$false){
  Assert-Delete834 $Card 'full'
  $p=Get-BoardFiles834 $Card
- $script:purgePreview834=@{token=New-Id81;signature=$p.signature;ref=$Card.ref;expires=(Get-Time81)+300000}
+ $localOnly=$false
+ if($Inspect -and !$Card.cleared834){
+  $state=Get-Original843 $Card
+  if($state -ceq 'present843'){return @{verified=$true;message="$($Card.id) 本機紀錄可讀，初步核對未見占用。此操作不刪除資料，執行刪除時會重新檢查。"}}
+  if($state -cne 'absent843'){throw '無法確認原對話狀態。'}
+  $localOnly=$true
+ }
+ $now=Get-Time81
+ if(!$Multi -or !$purgePreview834 -or $purgePreview834.expires -le $now){$script:purgePreview834=@{items=@{};expires=$now+300000}}
+ foreach($k in @($purgePreview834.items.Keys)){
+  $pv=$purgePreview834.items[$k]
+  if($pv.expires -le $now -or $pv.ref -eq $Card.ref){$purgePreview834.items.Remove($k)}
+ }
+ if($purgePreview834.items.Count -ge 20){throw '一次最多預覽 20 張，請關閉舊預覽再試。'}
+ $token=New-Id81
+ $purgePreview834.expires=$now+300000
+ $purgePreview834.items[$token]=@{token=$token;signature=$p.signature;ref=$Card.ref;expires=$now+300000;localOnly=$localOnly}
  $notice=if($Card.cleared834){
-  if($Card.deletePending834){'已收到刪除回覆。只重新核對原對話是否已刪除，再處理文件與卡片。'}else{'已經處理原對話。只接續清理列出的文件與卡片。'}
+  if($Card.deletePending834){'已收到刪除回覆。只重新核對原對話是否已刪除，再處理文件與卡片。'}else{'將重新核對原對話仍不存在，只接續清理列出的文件與卡片。'}
  }elseif($vendor -eq 'codex'){'將永久刪除 Codex 原對話、這張卡及列出的文件。請先關閉原對話。'}
  else{'將 Claude 本機工作紀錄移至 Pixel Manager 回收區，永久刪除這張卡及列出的文件。保留雲端對話。'}
  $phrase=$Card.thread.Substring($Card.thread.Length-6)
  if($Card.state -eq 'ask'){$phrase="CANCEL $($Card.id) $phrase";$notice='此卡仍待回答。確認後一併取消，不會代答。'+$notice}
- return [ordered]@{token=$purgePreview834.token;notice=$notice;folder=$p.folder;files=@($p.files|ForEach-Object {[IO.Path]::GetFileName($_.path)});keepCount=$p.kept.Count;phrase=$phrase;id=$Card.id;thread=$Card.thread;title=Format-Label834 $Card.title;project=Format-Label834 $Card.project}
+ if($localOnly){$phrase="LOCAL $phrase";$notice='此電腦查無原對話。只會永久移除卡片與列出的文件，不會再送出刪除對話要求。請先確認帳號及資料目錄正確。'+$(if($Card.state -eq 'ask'){'待答卡將一併取消。'})}
+ return [ordered]@{token=$token;localOnly=$localOnly;notice=$notice;folder=$p.folder;files=@($p.files|ForEach-Object {[IO.Path]::GetFileName($_.path)});keepCount=$p.kept.Count;phrase=$phrase;id=$Card.id;thread=$Card.thread;title=Format-Label834 $Card.title;project=Format-Label834 $Card.project}
 }
 function Save-DeleteReceipt834($Card,[string]$Kind,[bool]$Pending){
  Add-Member -InputObject $Card -NotePropertyName cleared834 -NotePropertyValue "$Kind/$($Card.ref)/$($Card.thread)" -Force
@@ -462,16 +621,27 @@ function Remove-BoardTicket834($Card,$Request){
  $plan=$null
  $phrase=$Card.thread.Substring($Card.thread.Length-6)
  if($full){
-  $preview=$purgePreview834
+  if(!$purgePreview834 -or $Request.token -isnot [string] -or $Request.token -cnotmatch '^[a-f0-9]{32}$'){throw '預覽已失效，請核對工單。'}
+  $preview=$purgePreview834.items[$Request.token]
   if(!$preview -or $Request.token -isnot [string] -or $preview.token -cne $Request.token -or $preview.ref -cne $Card.ref -or $preview.expires -lt (Get-Time81)){throw '預覽已失效，請重新核對工單。'}
-  $script:purgePreview834=$null
+  Revoke-Preview843 $Request.token
   $plan=Get-BoardFiles834 $Card
   if($preview.signature -cne $plan.signature){throw '工單或文件已變更，請重新預覽。'}
   if($Card.state -eq 'ask'){$phrase="CANCEL $($Card.id) $phrase"}
+  if($preview.localOnly){$phrase="LOCAL $phrase"}
  }
  if($Request.closed -isnot [bool] -or !$Request.closed -or $Request.confirm -isnot [string] -or $Request.confirm -cne $Card.thread -or $Request.pin -isnot [string] -or $Request.pin -cne $phrase){throw '確認文字或對話 ID 不符，已取消。'}
  $where=''
- if(!$Card.cleared834){
+ if($full){
+  foreach($f in $plan.files){Assert-Unlocked843 $f.path ([IO.Path]::GetFileName($f.path))}
+ }
+ if($full -and $preview.localOnly){
+  if($Card.cleared834 -or (Get-Original843 $Card) -cne 'absent843'){throw '原對話狀態已變更，未執行本機清理。'}
+  Assert-PreviewFiles834 $plan
+  $where='已兩次核對本機原對話不存在，未再次刪除對話。'
+  Add-Member -InputObject $Card -NotePropertyName localOnly843 -NotePropertyValue $true -Force
+  Save-DeleteReceipt834 $Card $kind $false
+ }elseif(!$Card.cleared834){
   Assert-Chat81 $Card
   if($vendor -eq 'codex'){$where=Invoke-Server81 'delete' $Card $kind $plan}
   elseif($vendor -eq 'claude') {
@@ -482,6 +652,11 @@ function Remove-BoardTicket834($Card,$Request){
  }elseif($Card.deletePending834){
   if($vendor -ne 'codex'){throw '請核對對話來源。'}
   $where=Invoke-Server81 'checkGone' $Card $kind $plan
+ }else{
+  # A previous acknowledgement can predate a restore. Do not replay deletion
+  # or remove residual files unless the original is still verifiably absent.
+  if((Get-Original843 $Card) -cne 'absent843'){throw '原對話已重新出現，已停下接續清理。未重送刪除要求，卡片與文件已保留。'}
+  if($full){Assert-PreviewFiles834 $plan}
  }
  if($Card.deletePending834){throw '未能核對原對話，卡片與文件已保留。'}
  $count=0
@@ -494,17 +669,26 @@ function Remove-BoardTicket834($Card,$Request){
    foreach($f in @($plan.files|Sort-Object { [int]([IO.Path]::GetFileName($_.path) -ceq 'request.md') })){
     if((Get-FileSum834 $f.path) -cne $f.hash){throw '文件內容已變更。'}
     [IO.File]::Delete($f.path)
+    if([IO.File]::Exists($f.path)){throw '未確認移除。'}
     $count++
    }
    Confirm-Plain834 $plan.folder
    if([IO.Directory]::Exists($plan.folder) -and ![IO.Directory]::GetFileSystemEntries($plan.folder).Length){[IO.Directory]::Delete($plan.folder,$false)}
+   if([IO.Directory]::Exists($plan.folder)){
+    $remaining=[IO.Directory]::GetFiles($plan.folder)
+    foreach($f in $plan.files){if($remaining -contains $f.path){throw '仍有應移除文件。'}}
+   }
   }catch{throw "原對話已處理，已刪 $count 份文件。卡片保留，請核對剩餘文件再接續清理。"}
  }
  $original=$b.tasks
  $b.tasks=@($b.tasks|Where-Object id -ne $Card.id)
  $pendingNotices.Remove($Card.id)
  try{Save-Board81}catch{$b.tasks=$original;throw '原對話已處理，卡片尚未保存。請重新核對。'}
- $message=if($vendor -eq 'codex'){"$($Card.id) 已永久刪除 Codex 原對話並移卡。"}else{"$($Card.id) 已移卡，Claude 本機紀錄已移至回收區。"}
+ try{
+  $persisted=Get-Json81 $db
+  if($persisted.vendor -ne $vendor -or $null -eq $persisted.tasks -or @($persisted.tasks|Where-Object {$_.ref -eq $Card.ref -or $_.id -eq $Card.id}).Count){throw 'save'}
+ }catch{throw '卡片移除後無法核對儲存結果，請重開看板確認。請勿重複刪除原對話。'}
+ $message=if($Card.localOnly843){"$($Card.id) 已核對本機查無原對話並移卡，未再次刪除對話。"}elseif($vendor -eq 'codex'){"$($Card.id) 已永久刪除 Codex 原對話並移卡。"}else{"$($Card.id) 已移卡，Claude 本機紀錄已移至回收區。"}
  if($full){$message+="已刪除 $count 份派工文件，保留匯出檔及專案。"}else{$message+='已保留工單文件及專案。'}
- return @{message=$message;location=$where}
+ return @{message=$message;location=$where;checked=@{card=$true;files=$count;localOnly=[bool]$Card.localOnly843;conversation=if($Card.localOnly843){'absent'}elseif($vendor -eq 'codex'){'deleted'}else{'recycled'}}}
 }

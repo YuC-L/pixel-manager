@@ -59,7 +59,7 @@ function Connect-View813{
  $core.add_DownloadStarting({param($s,$e) $e.Cancel=$true})
  $core.add_PermissionRequested({param($s,$e)
   $e.State=[Microsoft.Web.WebView2.Core.CoreWebView2PermissionState]::Deny
-  if($e.Uri -ceq $state.url -and $e.IsUserInitiated -and $e.PermissionKind.ToString() -eq 'ClipboardRead'){
+  if(($e.Uri -ceq $state.url -or ($Vendor -ne 'antigravity' -and $e.Uri -cin 'https://pixel-manager813.invalid/','https://pixel-manager813.invalid')) -and $web.CoreWebView2.Source -ceq $state.url -and $e.IsUserInitiated -and $e.PermissionKind.ToString() -eq 'ClipboardRead'){
    $e.State=[Microsoft.Web.WebView2.Core.CoreWebView2PermissionState]::Allow
   }
  })
@@ -157,7 +157,7 @@ try{
  $phase='form'
  [Windows.Forms.Application]::EnableVisualStyles()
  $form=[Windows.Forms.Form]::new()
- $form.Text="Pixel Manager 8.4.2   /   $appName"
+ $form.Text="Pixel Manager 8.4.3   /   $appName"
  $form.StartPosition='CenterScreen'
  $form.MinimumSize=[Drawing.Size]::new(880,550)
  $form.Size=[Drawing.Size]::new(1390,850)

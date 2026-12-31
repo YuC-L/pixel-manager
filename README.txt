@@ -1,23 +1,27 @@
-﻿Pixel Manager 8.4.2　｜　Windows x64 完整安裝版
+﻿Pixel Manager 8.4.3　｜　Windows x64 完整安裝版
 Codex  ·  Claude Code  ·  Google Antigravity CLI
 
-8.4.2　Antigravity 修改工單
+Codex 與 Claude Code
+• Codex 與 Claude Code 的經理、原工單、獨立審查對話可分別設定。點右側看板，按 Tab → 7。新看板預設逐張驗收後開啟原工單。既有看板保留原設定。勾選經理正常結束後開啟，待工作結束再用 /exit 離開。請在同機桌面版核對原 ID，側欄顯示由各平台管理。
+• Tab → J 查看交接狀態與未送出輸入。Tab → U 查看用量和選用節省額度。Tab → K 核對原對話、預覽文件及逐張確認批次清理。Claude 圖形終端預設行內捲動。待確認問題可展開，報告支援格式化與原文。第一層快捷鍵不變。
+
+沿用 8.4.2 的 Antigravity 修改工單
 • 預設唯讀。明確要求修改本機程式後，經理會提出方案。點右側「選單 → 派工預覽」或按 Tab、P，核對專案、工作內容及 1 至 32 個檔案的相對路徑，再按「核准並交給經理」。不符合需求就按「取消方案」。
 • 執行者先登記檔案，有衝突請經理協調。僅能用 Pixel Manager 的工具在核准範圍內精確替換文字，或在已存在的目錄新增 UTF-8 檔。無須授予 CLI 直接寫檔、執行命令或操作 Git 的權限。
 • 驗收核對工具紀錄與檔案雜湊。經理依風險決定是否交由拉拉獨立唯讀審查。請看 Manual.zh-TW.md 的「Antigravity 修改工單」，先在新的測試資料夾練習取消及核准。
 
 安裝 Google Antigravity CLI
-• 自動更新保留原平台。新增 agx 要用 8.4.2 完整安裝包。請先等工單和交接完成，退出所有經理，沿用專案上層並選擇全部要保留的平台。
+• 自動更新保留原平台。新增 agx 要用 8.4.3 完整安裝包。請先等工單和交接完成，退出所有經理，沿用專案上層並選擇全部要保留的平台。
 • 安裝平台選單　1 Codex、2 Claude、3 Codex 與 Claude、4 Antigravity、5 Codex 與 Antigravity、6 Claude 與 Antigravity、7 全部。
 • 啟動 agx -Manager 後可在左欄使用 /resume 挑選目前工作目錄的對話。直接執行 agx -Manager -Resume 則會續接最近一筆。-FullScreen 和 -Scrollback 僅適用於 Claude。
 • 輸入 /mcp 確認本機派工服務名稱是 pixel 加 12 碼識別字。核准後若經理已閒置，請在左欄說「讀取看板」。結案後按 O 另開終端續談，無法自動開啟或刪除原對話。
 • 經理目錄仍是 manager，Antigravity 的工單另放在 manager-task\Antigravity。既有平台的帳戶、工單和對話不會合併。
 
-從 8.4.0、8.4.0 Fix 1 或 8.4.1 升級
-• 等工單與交接完成，保存輸入並退出其他經理。在右欄按 Tab → 9，選「檢查更新」。核對 8.4.2 後選「立即更新」。保留啟動用的 PowerShell 到安裝完成。
+從 8.4.0、8.4.0 Fix 1、8.4.1 或 8.4.2 升級
+• 等工單與交接完成，保存輸入並退出其他經理。在右欄按 Tab → 9，選「檢查更新」。核對 8.4.3 後選「立即更新」。保留啟動用的 PowerShell 到安裝完成。
 • 使用指令列時，以 /exit 關閉全部經理，再依平台執行 cx -Update、ccx -Update 或 agx -Update，確認版號後輸入 Y。-CheckUpdate 只查詢，-Rollback 可回復上一份自動備份。
-• 沒有免 Token 更新中心或仍要求 GitHub 憑證時，下載 PixelManager-8.4.2-Full.zip，完整解壓至空白資料夾，依下方步驟安裝。沿用原平台及專案上層，清理選單按 Enter 保留備份。不必先移除舊版。
-• 重開同一版 PowerShell，輸入 Get-Module PixelManager81 -ListAvailable 核對 8.4.2。執行下方的 -Paths 及 -Check，再開啟經理。
+• 沒有免 Token 更新中心或仍要求 GitHub 憑證時，下載 PixelManager-8.4.3-Full.zip，完整解壓至空白資料夾，依下方步驟安裝。沿用原平台及專案上層，清理選單按 Enter 保留備份。不必先移除舊版。
+• 重開同一版 PowerShell，輸入 Get-Module PixelManager81 -ListAvailable 核對 8.4.3。執行下方的 -Paths 及 -Check，再開啟經理。
 • 各平台共用更新設定，啟動時每 24 小時最多背景查詢一次，可在更新中心暫停。更新器不使用舊憑證。-ForgetUpdateAccess 只移除本機舊版更新授權檔。
 
 左側終端（獨立桌面與 -WebTerminal）
@@ -29,10 +33,10 @@ Codex  ·  Claude Code  ·  Google Antigravity CLI
 
 右側看板與離線預覽
 • 右欄第一層快捷鍵維持原樣。依序按 Tab、J 交接，Tab、S 只存摘要，Tab、H 看交接紀錄。按 Tab、M 查看下次啟動設定。左下角可查看目前經理模型和推理強度。
-• Codex 與 Claude 可在 Tab → 7 選擇原對話開啟方式。1 手動、2 逐張驗收後、3 整批完成後（預設）。只想討論可說「只問經理，不派工、不轉交，請用現有回報解釋 T02」。
+• Codex 與 Claude 可在 Tab → 7 選擇原對話開啟方式。1 手動、2 逐張驗收後（新看板預設）、3 整批完成後。只想討論可說「只問經理，不派工、不轉交，請用現有回報解釋 T02」。
 • Tab → K 選卡，H 切換歷史，O 開啟原對話。僅 Codex 與 Claude 可按 X 刪對話及卡片。「刪對話、卡與文件」還會刪指定工單的派工文件與逐輪回報。Codex 刪除無法復原，請先閱讀手冊的「清理工單」。
-• 在瀏覽器開啟 PixelManager-8.4.2-Office.html，可離線試看三種畫風、四個時段、派工與交接。點人名切換桌位，點努努跟拍。PixelManager-8.4.2-Portraits.html 提供 24 張正面與側面特寫。
-• 另見 Manual.zh-TW.md、PixelManager-8.4.2-Guide.html、PixelManager-8.4.2-Motion.mp4、PixelManager-8.4.2-Release-Checklist.html。
+• 在瀏覽器開啟 PixelManager-8.4.3-Office.html，可離線試看三種畫風、四個時段、派工與交接。點人名切換桌位，點努努跟拍。PixelManager-8.4.3-Portraits.html 提供 24 張正面與側面特寫。
+• 另見 Manual.zh-TW.md、PixelManager-8.4.3-Guide.html、PixelManager-8.4.3-Motion.mp4、PixelManager-8.4.3-Release-Checklist.html。
 
 第一次使用
 
@@ -63,17 +67,17 @@ WebView2 Runtime　https://developer.microsoft.com/en-us/microsoft-edge/webview2
     1 或 Enter  保留舊版及所有備份。升級同一位置時會先備份原模組。
     2           移除選取的其他舊版，保留備份。
     3           移除選取的其他舊版，再逐組清理舊版備份。
-    4           只保留最新一組通過核對的 8.4.2 備份。
-    5           清除全部通過核對的 8.4.2 備份，包含最新一組。
+    4           只保留最新一組通過核對的 8.4.3 備份。
+    5           清除全部通過核對的 8.4.3 備份，包含最新一組。
     Q           取消整次安裝，尚未寫入安裝內容。
 
 同版備份（4、5）
-    只處理本次安裝的模組位置。每組包含一份 8.4.2 模組備份和同批設定備份。
-    若本次安裝產生 8.4.2 備份，也會納入。安裝內容及設定相同時，不會重複建立備份。
+    只處理本次安裝的模組位置。每組包含一份 8.4.3 模組備份和同批設定備份。
+    若本次安裝產生 8.4.3 備份，也會納入。安裝內容及設定相同時，不會重複建立備份。
     安裝通過校驗後，請核對列出的路徑、組數及容量。依畫面輸入大寫 DELETE、空格和組數即可。
     例如有三組符合條件，選 4 時輸入 DELETE 2 就會留下最新一組，選 5 時輸入 DELETE 3 才會清掉三組。
     按 Enter 或確認文字不符，會取消清理並保留已完成的安裝。無符合條件的組別就不會詢問。
-    也可指定 -Cleanup KeepLatest842 或 -Cleanup ClearAll842。兩者仍須確認才能刪除。
+    也可指定 -Cleanup KeepLatest843 或 -Cleanup ClearAll843。兩者仍須確認才能刪除。
 
 較舊的版本（2、3）
     若還有其他舊版，核對路徑，輸入編號或 ALL，再輸入 REMOVE。

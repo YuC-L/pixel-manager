@@ -412,7 +412,7 @@ function Show-PmBackupItem([int]$Number){
  Write-Host ("[{0}] {1}    {2}" -f $Number,$entry.Title,(Format-PmBackupSize $entry.Size)) -ForegroundColor Cyan
  foreach($obj in $entry.Items){Write-Host "    $($obj.Path)"}
 }
-Write-Host 'Pixel Manager 8.4.2  /  舊版備份清理' -ForegroundColor Cyan
+Write-Host 'Pixel Manager 8.4.3  /  舊版備份清理' -ForegroundColor Cyan
 Write-Host '清單只包含已停用的舊程式及能核對的備份。請保留仍要用來復原的項目。'
 foreach($dir in $roots){Find-PmBackup $dir 'Module'}
 foreach($dir in $families){Find-PmBackup $dir 'Profile'}

@@ -220,6 +220,7 @@ function Invoke-Transfer83($R){
  $script:messages=@()
  $script:transfer82=@{id=$a.id;name=$a.name;text=($a.text+"`n"+($a.trace -join "`n"));read=$true;at=Get-Time81}
  $script:meterCache82=$null;$script:logCache82=$null
+ $script:input843=$null;$script:watch843=$null
  $script:receipt83=@{id=$a.id;active=$false;stage='done';note='雙方核對完成，新經理已接手。';nextSeq=$a.nextTty.n}
  $script:relay83=$null
  $script:clock++

@@ -29,8 +29,8 @@ function Get-CodexEffort834($Thread){
   $Thread.reasoning_effort $Thread.reasoningEffort $Thread.model.reasoning_effort $Thread.model.reasoningEffort `
   $Thread.model.reasoning.effort $Thread.reasoning.effort $Thread.model.effort $Thread.effort
 }
-function Write-Meter82($Folder,$Info){
- $dest=Join-Path $Folder 'metrics82.json'
+function Write-Meter82($Folder,$Info,[ValidateSet('metrics82.json','signal843.json','wake843.json')][string]$Leaf='metrics82.json'){
+ $dest=Join-Path $Folder $Leaf
  $tmp=Join-Path $Folder ([guid]::NewGuid().ToString('N')+'.tmp')
  try{
   [IO.File]::WriteAllText($tmp,(ConvertTo-Json $Info -Depth 4 -Compress),[Text.UTF8Encoding]::new($false))

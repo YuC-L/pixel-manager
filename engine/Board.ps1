@@ -72,7 +72,13 @@ function Get-Snapshot81{
  $bill.roles=$byRole;$bill.total=[long]($byRole|ForEach-Object {$_.total}|Measure-Object -Sum).Sum
  $bill.warning=($bill.budget -gt 0 -and $bill.total -ge $bill.budget)
  $bill.Remove('cards')
- [ordered]@{desktopMode=$b.desktopMode834;desktopNotice=$openNotice834;desktopPending=@($b.tasks|Where-Object {$_.desktop834.state -eq 'pending'}).Count
+ if($vendor -in 'codex','claude'){
+  if(!$b.totalKnown843 -and !$bill.manager){$bill.manager=$null}
+  foreach($role in $byRole){if(!$role.known){$role.total=$null}}
+  $bill.economy843=[bool]$b.economy843
+  $bill.combined843=if($null -ne $bill.manager -or ($byRole|Where-Object known)){[long]$bill.manager+$bill.total}else{$null}
+ }
+ [ordered]@{desktop843=if($vendor -in 'codex','claude'){Get-ManagerInfo843};desktopMode=$b.desktopMode834;desktopNotice=$openNotice834;desktopPending=@($b.tasks|Where-Object {$_.desktop834.state -eq 'pending'}).Count
   updates=if($officeLease84){Get-BoardUpdate84};relay=Get-Public83;meter=Get-Meter82;cwd=$work;root=$root;manager=$work;tasks=$taskDir;vendor=$vendor;native=[bool]$nativeMode;round=$b.round;active=$active;past=@($past|Select-Object -First 300);pastTotal=$past.Count
   needs=@($past|Where-Object {$_.state -in 'review','blocked','interrupted' -and !$_.archived}).Count;work=@($active|Where-Object kind -eq 'running').Count;ask=@($active|Where-Object kind -eq 'question').Count
   queue=@($past|Where-Object state -eq 'queued').Count;qa=@($active|Where-Object role -eq 3).Count;plans=@(Get-Plans81).Count;collisions=@(Get-Conflicts81)
@@ -111,12 +117,12 @@ function Invoke-Board81($R){
   'handoffStart'{return Complete-Transfer82 $R}
   'handoffList'{return Get-Archive82 $R}
   'handoffRead'{return Get-Archive82 $R}
-  'ping'{if($null -ne $R.version -and $R.version -eq $clock){return @{same=$true;updates=if($officeLease84){Get-BoardUpdate84};relay=Get-Public83;meter=Get-Meter82}};return Get-Snapshot81}
+  'ping'{Update-Input843 $R;if($null -ne $R.version -and $R.version -eq $clock){return @{same=$true;updates=if($officeLease84){Get-BoardUpdate84};relay=Get-Public83;meter=Get-Meter82}};return Get-Snapshot81}
   'quit'{$script:quit=$true;return @{message='經理與看板已結束。'}}
   'chat'{
    $text=([string]$R.value).Trim()
    if($nativeMode -and $text -eq '/exit'){throw '請在原生終端機左欄輸入 /exit 以結束兩側。'}
-   if($text -eq '/exit'){$script:quit=$true;return @{quit=$true}}
+   if($text -eq '/exit'){$script:explicitExit843=$true;$script:quit=$true;return @{quit=$true}}
    if($text -eq '/status'){Add-Chat81 '系統' "$vendor　$work`n$managerId　目前 $($jobs.Count) 個處理程序。"}
    elseif($text -eq '/help'){Add-Chat81 '系統' '直接描述專案與任務。/status 查看狀態，/exit 結束經理，模型請在更多功能選取。'}
    else{New-Turn81 $text}
@@ -133,8 +139,14 @@ function Invoke-Board81($R){
    return @{message='已核准，等候經理啟動。'}
   }
   'cancelPurge'{
-   if($purgePreview834 -and $R.token -is [string] -and $purgePreview834.token -ceq $R.token){$script:purgePreview834=$null}
+   if($R.token -is [string]){Revoke-Preview843 $R.token}
    return @{closed=$true}
+  }
+  'openManager843'{return Open-Manager843 $R.id}
+  'economy843'{
+   if($R.value -isnot [bool] -or $vendor -notin 'codex','claude' -or $relay83){throw '請在交接結束後核對平台及設定。'}
+   $b.economy843=$R.value
+   return @{message=if($b.economy843){'已開啟節省額度模式。新工作立即套用，經理於下次啟動套用。'}else{'已恢復原本設定。經理於下次啟動套用。'}}
   }
   'desktopMode'{return Set-DesktopMode834 $R}
   'catalog'{
@@ -167,7 +179,7 @@ function Invoke-Board81($R){
   'width'{if($R.value -notin 27,32,35,40){throw '不支援的寬度。'};$b.width=[int]$R.value;return @{message='下次啟動經典模式生效。'}}
   'round'{
    if($R.confirm -ne $b.round -or @($b.tasks|Where-Object {$_.state -in 'working','queued','ask' -or $_.audit -eq 'running'}).Count -or $managerBusy -or @(Get-Plans81).Count){throw '請先核對經理、執行中及待答工單。'}
-   $b.managerTokens=0;$b.round++;$b.cue=$null;return @{message="進入第 $($b.round) 輪。已保留歷史。"}
+   $b.managerTokens=0;if($b.PSObject.Properties['totalKnown843']){$b.totalKnown843=$false};$b.round++;$b.cue=$null;return @{message="進入第 $($b.round) 輪。已保留歷史。"}
   }
   'cross'{
    $targets=@()
@@ -178,6 +190,7 @@ function Invoke-Board81($R){
    }
    if($targets.Count -lt 2 -or !([string]$R.focus).Trim()){throw '需要至少兩張工單與驗收重點。'}
    $review=Start-Review81 $targets (Limit-Text81 $R.focus 900) 0
+   if($review.reused){return @{message="相同報告已有審查 $($review.id)，未重複啟動。"}}
    return @{message="已啟動交叉驗收 $($review.id) 。"}
   }
   'coordinate'{
@@ -227,12 +240,27 @@ function Invoke-Board81($R){
   }
   'desktop'{
    if($t.desktop834.state -eq 'sending'){throw '開啟要求處理中，請稍候。'}
-   $ok=Open-Chat81 $t
+   if($vendor -eq 'claude'){
+    Assert-Chat81 $t
+    if($openProbe834 -or $relay83){throw '已有桌面要求或交接正在進行，請稍後再試。'}
+    Set-DesktopMark834 $t 'sending'
+    if(!(Save-DesktopState834)){throw '無法保存開啟要求。'}
+    try{Start-DesktopCli834 $t 'launch'}catch{Complete-Desktop834 $t $false (Get-DesktopError843 $_.Exception.Message)}
+    return @{message='請在本卡查看 Claude 桌面續談結果。'}
+   }
+   try{$ok=Open-Chat81 $t}catch{
+    if($vendor -ne 'codex'){throw}
+    $note843=Get-DesktopError843 $_.Exception.Message
+    Set-DesktopMark834 $t 'failed'
+    Add-Member -InputObject $t.desktop834 -NotePropertyName note -NotePropertyValue $note843 -Force
+    Save-Board81
+    throw $note843
+   }
    Set-DesktopMark834 $t 'opened'
    Save-Board81
    return $ok
   }
-  'purgePreview'{return New-DeletePreview834 $t}
+  'purgePreview'{return New-DeletePreview834 $t ($R.multi -is [bool] -and $R.multi) ($R.inspect -is [bool] -and $R.inspect)}
   {$_ -in 'recycle','purge'}{return Remove-BoardTicket834 $t $R}
   'drop'{
    if($t.desktop834.state -eq 'sending' -or $t.cleared834){throw '請先核對對話開啟或清理進度。'}

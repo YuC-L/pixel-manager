@@ -90,7 +90,7 @@ function Test-CodexNoDaemon818 {
 }
 $explicitEmbedded818=($nativeMode -and $vendor -eq 'codex' -and (Test-CodexNoDaemon818))
 if($Check){
- Write-Host "Pixel Manager 8.4.2   /   $vendor   /   PowerShell $($PSVersionTable.PSVersion)"
+ Write-Host "Pixel Manager 8.4.3   /   $vendor   /   PowerShell $($PSVersionTable.PSVersion)"
  Write-Host "工作目錄  $work"
  if($WebTerminal){Write-Host "終端介面  $($runtime.file)"}
  $versionArgs=@('--version')
@@ -150,6 +150,7 @@ try{
  Initialize-Board81
  try{Start-Survey84}catch{$script:surveyError84='無法啟動更新檢查。'}
  Initialize-Desktop834
+ Initialize-Session843
  Save-Board81
  if($nativeMode){
   $nativeDir=Join-Path $run native;New-Directory81 $nativeDir
@@ -165,13 +166,13 @@ try{
  if($Tab){Write-Host '正在 Windows Terminal 開啟雙欄分頁。若沒有現有視窗會另開一個。請保留啟動用的 PowerShell，左欄輸入 /exit 結束。'}
  elseif($Classic){Write-Host '終端機雙欄已啟動。請保留此視窗，左欄輸入 /exit 結束。'}
  if($windowMode){
-  Write-Host "Pixel Manager 8.4.2   /   WebView2 + ConPTY   /   $appName" -ForegroundColor Cyan
+  Write-Host "Pixel Manager 8.4.3   /   WebView2 + ConPTY   /   $appName" -ForegroundColor Cyan
   Write-Host "工作目錄  $work"
   Write-Host "請保留本視窗。桌面左欄輸入 /exit 結束。一般網頁模式可用 $entry -Manager -Web。"
   Start-Window813
  }elseif(!$Classic){
   Open-Local81
-  Write-Host 'Pixel Manager 8.4.2  ·  本機雙欄已啟動。保留本視窗，請在經理輸入 /exit 結束。'
+  Write-Host 'Pixel Manager 8.4.3  ·  本機雙欄已啟動。保留本視窗，請在經理輸入 /exit 結束。'
   Write-Host '瀏覽器未開啟時，可在核准的本機瀏覽器開啟以下一次工作階段專用網址。請勿分享。'
   if($WebTerminal){
    Write-Host "等網頁左欄就緒後啟動原生 $appName。請勿分享網址，使用 /exit 結束。"
@@ -215,6 +216,9 @@ try{
   }
   if($quit){break}
   Update-Work81
+  if($vendor -ne 'antigravity'){
+   try{Sync-Manager843}catch{if(!$script:meterWarning843){$script:meterWarning843=$true;Show-DesktopNotice834 '無法更新經理對話清單，請確認看板可寫入。'}}
+  }
   try{Update-Desktop834}catch{
    $script:openDisabled834=$true
    Stop-DesktopCli834
@@ -228,6 +232,9 @@ try{
 }finally{
  try{
  Stop-DesktopCli834
+ if($lease -and $normal84 -and $vendor -ne 'antigravity'){
+  try{Close-Manager843}catch{Write-Warning '經理對話未能在桌面開啟。請從下次開啟時的對話清單核對。'}
+ }
  if($server){$server.Stop()}
  if($relay83){Stop-Relay83 '工作階段已結束。'}
  if($win){Stop-Window813}
@@ -244,7 +251,7 @@ try{
      if([IO.Path]::GetFileName($folder) -match '^(native(-[a-f0-9]{32})?|[0-9a-f]{32})$'){
       Assert-Plain81 $folder
       if($vendor -eq 'antigravity'){Remove-AgyMcp841 $folder}
-      foreach($file in [IO.Directory]::GetFiles($folder)){if([IO.Path]::GetFileName($file) -match '^(dashboard82|metrics82\.json|settings82\.json|thread\.json|[0-9a-f]{32}\.(req|out|tmp))$'){[IO.File]::Delete($file)}}
+      foreach($file in [IO.Directory]::GetFiles($folder)){if([IO.Path]::GetFileName($file) -match '^(dashboard82|signal843\.json|wake843\.json|metrics82\.json|settings82\.json|thread\.json|[0-9a-f]{32}\.(req|out|tmp))$'){[IO.File]::Delete($file)}}
       [IO.Directory]::Delete($folder)
      }
     }

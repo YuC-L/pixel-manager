@@ -1,4 +1,5 @@
 ﻿# All mutations are serialized by the coordinator holding this board's exclusive lease.
+. (Join-Path $PSScriptRoot 'Session843.ps1')
 function New-Id81 { [guid]::NewGuid().ToString('N') }
 function Get-Time81 { [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
 function Get-Hash81([string]$Text){

@@ -67,7 +67,17 @@ function Start-Review81($Sources,$Focus,$AutoFix){
  }
  $info=Get-Project81 $baseProject $baseRepo
  $type=if($members.Count -eq 1){'review'}else{'cross'}
+ $reviewKey843=''
+ if($vendor -in 'codex','claude'){
+  $reviewKey843=Get-ReviewKey843 $members $Focus
+  $prior843=$b.tasks|Where-Object {$_.qa -and $_.round -eq $b.round -and $_.reviewKey843 -ceq $reviewKey843 -and !$_.archived -and $_.state -eq 'done'}|Select-Object -Last 1
+  if($prior843 -and $b.economy843){
+   return @{id=$prior843.id;code=$prior843.code;state='done';sources=$members;reused=$true;message='報告與審查重點相同，請讀取這張已有審查。需重審時請指定新證據或不同重點。'}
+  }
+  if($b.economy843 -and $null -ne $AutoFix){$AutoFix=[Math]::Min(1,[int]$AutoFix)}
+ }
  $new=New-Card81 ([pscustomobject]@{code="QA-$($b.seq+1)";title="審查 $($members -join '、')";details=(Limit-Text81 $body 44000)}) $info (New-Id81) 1 @() $type
+ if($reviewKey843){Add-Member -InputObject $new -NotePropertyName reviewKey843 -NotePropertyValue $reviewKey843}
  $new.sources=$members
  foreach($mid in $members){
   $original=Get-Card81 $mid
@@ -93,7 +103,7 @@ function Send-Again81($T,$Text,[switch]$Retry){
  Add-Event81 $T '迪西' dispatch $T.message
 }
 function Get-Report81($T){
- [ordered]@{id=$T.id;code=$T.code;title=$T.title;state=$T.state;rev=$T.rev;requirements=$T.details;thread=$T.thread;chat_cwd=$T.cwd;scope_dir=$T.scopeDir;project_rules=$T.rules;after=$T.after;progress=$T.summary;question=$T.question;reply=$T.reply;result=$T.result;evidence=$T.evidence;role=$T.role;model=$T.usedModel;effort=$T.usedEffort;access=if($T.edit){'edit'}else{'read-only'};claimed=$T.claims;changes=@($T.changes|Select-Object file,plus,minus,before,after,turn);review_reason=$T.reviewReason842;transcript=$T.trail;audit=$T.audit;reviewSources=$T.sources;fixes=$T.attempts;error=$T.lastError;tokens=$T.tokens}
+ [ordered]@{id=$T.id;code=$T.code;title=$T.title;state=$T.state;rev=$T.rev;requirements=$T.details;thread=$T.thread;chat_cwd=$T.cwd;scope_dir=$T.scopeDir;project_rules=$T.rules;after=$T.after;progress=$T.summary;question=$T.question;reply=$T.reply;result=$T.result;evidence=$T.evidence;role=$T.role;model=$T.usedModel;effort=$T.usedEffort;access=if($T.edit){'edit'}else{'read-only'};claimed=$T.claims;changes=@($T.changes|Select-Object file,plus,minus,before,after,turn);review_reason=$T.reviewReason842;transcript=$(if($vendor -in 'codex','claude' -and $b.economy843){,@($T.trail|Select-Object -Last 3)}else{,@($T.trail)});audit=$T.audit;reviewSources=$T.sources;fixes=$T.attempts;error=$T.lastError;tokens=$T.tokens}
 }
 function Get-Summary81($Project,$View){
  $rows=@($b.tasks|Where-Object {!$Project -or $_.project -eq $Project})
