@@ -6,8 +6,8 @@ permissions:
   contents: read
 concurrency: pixel-manager-release-844
 env:
-  REVISION: '4ac67235a8c4f48e5a2a0eb67ac7d853ae151faf'
-  MANIFEST_SUM: 'f772362fba70ca7979b79d87b59d2aca43122af759e81d2b03e8a05b1f90ef22'
+  REVISION: '133647b423c715a84c44a77ae8e62bfe3aaf97e4'
+  MANIFEST_SUM: '8cfad7cfc0b5afe02ccd45cf03cfed38dc853dcf1483580f8b3b5f23c9c2e853'
   POWERSHELL_TELEMETRY_OPTOUT: '1'
 jobs:
   windows:
@@ -25,6 +25,34 @@ jobs:
           if($LASTEXITCODE){throw 'Fetch failed'}
           git -c core.autocrlf=false checkout --detach FETCH_HEAD
           if($LASTEXITCODE -or (git rev-parse HEAD) -ne $env:REVISION){throw 'Checkout mismatch'}
+          if((Get-FileHash SHA256SUMS.txt).Hash -ne $env:MANIFEST_SUM){throw 'Unexpected package manifest'}
+          if($PSVersionTable.PSVersion.ToString() -notlike '5.1.*'){throw 'Windows PowerShell 5.1 required'}
+          Get-ChildItem -Recurse -File -Include *.ps1,*.psm1,*.psd1 | ForEach-Object {
+            $t=$null;$e=$null
+            $null=[Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$t,[ref]$e)
+            if($e){throw ($e | Out-String)}
+          }
+      - name: Verify hashes and build the complete package
+        run: |
+          .\tools\Build-Release.ps1 -OutputDirectory "$env:RUNNER_TEMP\dist"
+      - name: Verify offline updater
+        run: .\tests\Test-Updates.ps1
+      - name: Verify HTTP client with mock transport
+        run: .\tests\Test-PublicHttp.ps1
+      - name: Verify model and effort handling
+        run: .\tests\Test-Effort.ps1
+      - name: Test approvals, file edits, MCP processes, reviews and synthetic worker streams
+        run: .\tests\Test-Antigravity.ps1
+      - name: Manager state, pending feedback and handoff
+        run: .\tests\Test-Manager843.ps1
+      - name: Desktop sessions, manager identity and usage
+        run: .\tests\Test-Session843.ps1
+      - name: Cleanup receipts, refusal and partial failures
+        run: .\tests\Test-Cleanup843.ps1
+      - name: Enforce paste menu restrictions
+        run: .\tests\Test-Paste844.ps1
+      - name: Verify safe round reset and internal identities
+        run: .\tests\Test-Round844.ps1
       - name: Verify right click and draft with native WebView2 and inert terminal
         run: |
           $ErrorActionPreference='Stop'
@@ -59,66 +87,16 @@ jobs:
              if($r.keys){
               $v=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($r.keys))
               if($v -ceq 'abc' -and !$state.typed){$state.typed=1;$vt=$state.marker+'abc'}
-              elseif($state.typed -and $state.typed -le 3 -and $v -match '^[\x08\x7f]$'){
-               $state.typed++
-               $vt=if($state.typed -eq 4){$state.empty}else{$state.marker+'abc'.Substring(0,4-$state.typed)}
-              }else{throw 'Unexpected keystroke, duplicate paste or automatic submission'}
-             }
-             $d=@{seq=$r.seq;vt=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($vt))}
-            }elseif($r.op -eq 'ping'){$state.screen=$r.screen843}
-            $core.PostWebMessageAsJson((@{serial=$msg.serial;data=$d}|ConvertTo-Json -Depth 5 -Compress))
-           }
-           if(!$state.ready -or !$state.first){return}
-           if($state.probe){
-            if(!$state.probe.IsCompleted){return}
-            $resp=$state.probe.GetAwaiter().GetResult()
-            $state.probe=$null
-           }
-           if(!$state.step){
-            $form.Activate();$form.ActiveControl=$web;$null=$web.Focus()
-            $state.step='focus'
-            $state.probe=$core.ExecuteScriptAsync('(()=>{const b=document.querySelector("#shell .xterm").getBoundingClientRect(); return {x:Math.round(b.left+80),y:Math.round(b.top+40),active:document.hasFocus()}})()')
-            return
-           }
-           if($state.step -eq 'focus'){
-            $pt=$resp|ConvertFrom-Json
-            Write-Host "WebView2 $runtimeVersion focus=$($pt.active) paste=$($state.nativePaste843) target=$($pt.x),$($pt.y)"
-            if(!$state.nativePaste843 -or !$pt.x -or !$pt.active){throw 'Missing paste integration'}
-            $state.x=$pt.x;$state.y=$pt.y
-            [Windows.Forms.Clipboard]::SetText('abc')
-            Send-Input844 'dispatchMouseEvent' @{type='mousePressed';x=$pt.x;y=$pt.y;button='right';buttons=2;clickCount=1}
-            $state.step='press';return
-           }
-           if($state.step -eq 'press'){
-            Send-Input844 'dispatchMouseEvent' @{type='mouseReleased';x=$state.x;y=$state.y;button='right';buttons=0;clickCount=1}
-            $state.step='release';return
-           }
-           if($state.step -eq 'release' -and $state.typed -eq 1 -and $state.screen -eq 'draft'){
-            if(!$state.menu){throw 'Expected native paste command'}
-            Write-Host 'Native paste of abc with no Enter; draft detected'
-            $state.step='erase';$state.nextKey=1
-           }
-           if($state.step -eq 'erase' -and $state.typed -eq $state.nextKey -and $state.nextKey -lt 4){
-            $state.nextKey++
-            Send-Input844 'dispatchKeyEvent' @{type='rawKeyDown';key='Backspace';code='Backspace';windowsVirtualKeyCode=8}
-            $state.step='keyup';return
-           }
-           if($state.step -eq 'keyup'){
-            Send-Input844 'dispatchKeyEvent' @{type='keyUp';key='Backspace';code='Backspace';windowsVirtualKeyCode=8}
-            $state.step='erase';return
-           }
-           if($state.typed -eq 4 -and $state.screen -eq 'ready'){
-            $state.ok=$true;$state.close=$true
-            Write-Host 'Verified draft clears on terminal redraw'
-           }
-          }
-          $state.marker=[string][char]27+'[H'+[char]27+'[2K'+[char]0x203a+' '
-          $state.empty=$state.marker+'Ask Codex to do anything'+[char]27+'[3G'
-          '@
-          $c=$c.Substring(0,$c.IndexOf('function Update-View813{'))+$sim+[Environment]::NewLine+$c.Substring($c.IndexOf('$phase=''environment'''))
-          $c=$c.Replace('$state.input=$reader.ReadLineAsync()','$null=$true').Replace('$Event.SelectedCommandId=$command.CommandId','$Event.SelectedCommandId=$command.CommandId;$state.menu=$true;Write-Host "Selected the native Paste command"').Replace("catch{Set-ViewError813 'pump'","catch{Write-Host (`$_|Out-String);Set-ViewError813 'pump'")
-          $c=$c.Replace('try{Select-TerminalPaste843 $s $e}catch{$e.Handled=$true}', 'try{Write-Host "Menu target editable=$($e.ContextMenuTarget.IsEditable), main=$($e.ContextMenuTarget.IsRequestedForMainFrame), armed=$([bool]$state.pasteGesture843) page=$($e.ContextMenuTarget.PageUri) frame=$($e.ContextMenuTarget.FrameUri) kind=$($e.ContextMenuTarget.Kind) unframed=$($state.unframed844)";Select-TerminalPaste843 $s $e}catch{Write-Host ($_|Out-String);$e.Handled=$true}')
-          $c+="`r`n"+'if(!$state.ok){throw "Incomplete desktop test"}'
-          [IO.File]::WriteAllText($src,$c,[Text.UTF8Encoding]::new($true))
-          & powershell.exe -NoProfile -STA -File $src -Vendor codex
-          if($LASTEXITCODE){throw 'WebView test failed'}
+              elseif($state.typed -and $state.typed -le 3 -and $v -match '^[\x08\x7f] and Claude installation with inert placeholders
+        run: |
+          $moduleRoot="$env:RUNNER_TEMP\modules"
+          $root="$env:RUNNER_TEMP\Trial workspace"
+          $codex="$env:RUNNER_TEMP\codex.exe"
+          $claude="$env:RUNNER_TEMP\claude.exe"
+          [IO.File]::WriteAllText($codex, 'fixture')
+          [IO.File]::WriteAllText($claude, 'fixture')
+          .\Install.ps1 -Edition Both -Root $root -ModuleRoot $moduleRoot -CodexPath $codex -ClaudePath $claude -Cleanup Keep
+          Import-Module "$moduleRoot\PixelManager81\PixelManager81.psd1" -Force
+          if((Get-Module PixelManager81).Version -ne [version]'8.4.4'){throw 'Wrong module version'}
+          if((PixelManager81\cx -Manager -Paths).Tasks -ne "$root\manager-task"){throw 'Wrong Codex path'}
+          if((PixelManager81\ccx -Manager -Paths).Tasks -ne "$root\manager-task\Claude"){throw 'Wrong Claude path'}
