@@ -1,0 +1,58 @@
+name: Verify Pixel Manager 8.4.2
+on:
+  push:
+    branches: ['automation/verify-publish-8.4.2']
+permissions:
+  contents: read
+concurrency: pixel-manager-release-842
+env:
+  REVISION: 'bd5f35fab7f74290e501c28b21278280bad5cdd8'
+  MANIFEST_SUM: '56d94b6f48d244bb15362c7fe7ec10b28be51c95d7a8f87522cc9a07455045e5'
+  POWERSHELL_TELEMETRY_OPTOUT: '1'
+jobs:
+  windows:
+    if: github.repository == 'YuC-L/pixel-manager'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Fetch reviewed content
+        run: |
+          git init -q
+          git -c core.autocrlf=false fetch --no-tags --depth=1 https://github.com/YuC-L/pixel-manager.git $env:REVISION
+          if($LASTEXITCODE){throw 'Fetch failed'}
+          git -c core.autocrlf=false checkout --detach FETCH_HEAD
+          if($LASTEXITCODE -or (git rev-parse HEAD) -ne $env:REVISION){throw 'Checkout mismatch'}
+          if((Get-FileHash SHA256SUMS.txt).Hash -ne $env:MANIFEST_SUM){throw 'Unexpected package manifest'}
+          if($PSVersionTable.PSVersion.ToString() -notlike '5.1.*'){throw 'Windows PowerShell 5.1 required'}
+          Get-ChildItem -Recurse -File -Include *.ps1,*.psm1,*.psd1 | ForEach-Object {
+            $t=$null;$e=$null
+            $null=[Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$t,[ref]$e)
+            if($e){throw ($e | Out-String)}
+          }
+      - name: Verify hashes and build the complete package
+        run: |
+          .\tools\Build-Release.ps1 -OutputDirectory "$env:RUNNER_TEMP\dist"
+      - name: Verify offline updater
+        run: .\tests\Test-Updates.ps1
+      - name: Verify HTTP client with mock transport
+        run: .\tests\Test-PublicHttp.ps1
+      - name: Verify model and effort handling
+        run: .\tests\Test-Effort.ps1
+      - name: Test approvals, file edits, MCP processes, reviews and synthetic worker streams
+        run: .\tests\Test-Antigravity.ps1
+      - name: Verify Google CLI binary and exercise the Windows terminal without logging in
+        run: |
+          $bin="$env:RUNNER_TEMP\agy.exe"
+          $url='https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.6-5246849309868032/windows-x64/cli_windows_x64.exe'
+          curl.exe --proto '=https' -fsS --retry 2 --max-time 100 -o $bin $url
+          if($LASTEXITCODE -or (Get-FileHash $bin -Algorithm SHA512).Hash -ne 'd523075eb4d32d77123586ede7f22d1d806977f969ce946b13233463a182ac24a8530e1c5e320192fb5db1845870a292454eca1788b095656fd32d7af5026f1b'){throw 'Google CLI download or digest failed'}
+          $moduleRoot="$env:RUNNER_TEMP\modules"
+          $root="$env:RUNNER_TEMP\Trial workspace"
+          .\Install.ps1 -Edition Antigravity -Root $root -ModuleRoot $moduleRoot -AntigravityPath $bin -Cleanup Keep
+          Import-Module "$moduleRoot\PixelManager81\PixelManager81.psd1" -Force
+          if((Get-Module PixelManager81).Version -ne [version]'8.4.2'){throw 'Wrong module version'}
+          if((agx -Manager -Paths).Tasks -ne "$root\manager-task\Antigravity"){throw 'Wrong paths'}
+          agx -Manager -Check -WebTerminal
