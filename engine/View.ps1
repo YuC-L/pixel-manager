@@ -53,7 +53,9 @@ function Select-TerminalPaste843($Core,$Event){
  $age=([DateTime]::UtcNow-$at).TotalMilliseconds
  if($age -lt 0 -or $age -gt 1200 -or $state.url -cne 'https://pixel-manager813.invalid/index.html' -or $Core.Source -cne $state.url){return}
  $target=$Event.ContextMenuTarget
- if(!$target.IsRequestedForMainFrame -or !$target.IsEditable -or $target.FrameUri -cne $state.url){return}
+ # Some runtimes report IsRequestedForMainFrame=false even on this single-page
+ # editable field. Require an unframed view and both exact URIs on every request.
+ if(!$state.unframed844 -or !$target.IsEditable -or $target.PageUri -cne $state.url -or $target.FrameUri -cne $state.url){return}
  foreach($command in $Event.MenuItems){
   if($command.Name -eq 'paste' -and $command.IsEnabled -and $command.Kind.ToString() -eq 'Command'){
    $Event.SelectedCommandId=$command.CommandId
@@ -77,6 +79,10 @@ function Connect-View813{
  $core.add_DownloadStarting({param($s,$e) $e.Cancel=$true})
  if($Vendor -ceq 'codex' -and !$Probe){
   try{
+   # No child frames are needed. Permanently disarm this fast path if any is created.
+   $core.add_FrameCreated({param($s,$e) $state.unframed844=$false;$state.pasteGesture843=$null})
+   $core.add_FrameNavigationStarting({param($s,$e) $e.Cancel=$true;$state.unframed844=$false;$state.pasteGesture843=$null})
+   $state.unframed844=$true
    $core.add_ContextMenuRequested({param($s,$e)
     try{Select-TerminalPaste843 $s $e}catch{$e.Handled=$true}
    })
