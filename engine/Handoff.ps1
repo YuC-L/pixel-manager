@@ -35,7 +35,7 @@ function Get-Launch82($Folder){
  foreach($prior834 in @($meterLaunch834.Keys)){
   if($prior834 -ne $nativeDir){$meterLaunch834.Remove($prior834)}
  }
- $script:meterLaunch834[$Folder]=@{model=[string]$b.models.manager.model;effort=$(if($vendor -in 'codex','claude' -and $b.economy843 -and $b.models.manager.effort -notin 'none','minimal','low'){'medium'}else{[string]$b.models.manager.effort})}
+ $script:meterLaunch834[$Folder]=@{model=[string]$b.models.manager.model;effort=(Get-EffectiveLevelPreview $b.models.manager)}
  $opts
 }
 function Test-TranscriptFolder82([string]$Path){
@@ -46,9 +46,13 @@ function Test-TranscriptFolder82([string]$Path){
 function Read-Log82([string]$Sid){
  if($vendor -eq 'antigravity' -or !(Test-Id81 $Sid)){return}
  $now=Get-Time81
- if($logCache82.sid -eq $Sid -and $now-$logCache82.at -lt 400){return $logCache82}
- $out=@{sid=$Sid;at=$now;items=@();model='';effort='';context=$null;busy=$false}
- $prior=$logCache82;$script:logCache82=$out
+ $prior=if($logCache82.sid -ceq $Sid -and $logCache82.vendor846 -eq $vendor){$logCache82}
+ if($prior -and $now-$prior.at -lt 400){return $prior}
+ # Preserve only the active turn, never its completion evidence, when the log
+ # is unavailable or a large tool response pushes the start outside the tail.
+ $out=@{sid=$Sid;vendor846=$vendor;at=$now;items=@();model='';effort='';context=$null;busy=[bool]$prior.busy}
+ if($out.busy){$out.turn846=$prior.turn846;$out.tool843=[bool]$prior.tool843}
+ $script:logCache82=$out
  try{
   if($vendor -eq 'codex'){
    $base=if($env:CODEX_HOME){$env:CODEX_HOME}else{Join-Path $HOME '.codex'}
@@ -74,12 +78,14 @@ function Read-Log82([string]$Sid){
   }
   if(!$path){return $out}
   Assert-Plain81 $path
-  $tick=[IO.File]::GetLastWriteTimeUtc($path).Ticks
-  if($prior.sid -eq $Sid -and $prior.tick -eq $tick -and $prior.path -eq $path){
+  $stat=[IO.FileInfo]::new($path)
+  $tick=$stat.LastWriteTimeUtc.Ticks
+  $size=$stat.Length
+  if($prior.completeRead846 -and $prior.tick -eq $tick -and $prior.size -eq $size -and $prior.path -eq $path){
    $prior.at=$now;$script:logCache82=$prior;return $prior
   }
-  $out.path=$path;$out.tick=$tick
-  $out.last843=[DateTimeOffset]::new([IO.File]::GetLastWriteTimeUtc($path)).ToUnixTimeMilliseconds()
+  $out.path=$path;$out.tick=$tick;$out.size=$size
+  $out.last843=[DateTimeOffset]::new($stat.LastWriteTimeUtc).ToUnixTimeMilliseconds()
   $stream=[IO.File]::Open($path,'Open','Read','ReadWrite, Delete')
   try{
    $buf=[byte[]]::new(262144)
@@ -97,6 +103,7 @@ function Read-Log82([string]$Sid){
     if($stream.ReadByte() -eq 10){$offset=0}
    }
    $count=$stream.Read($buf,0,$buf.Length)
+   if($stream.Position -ne $size -or $stream.Length -ne $size){return $out}
   }finally{$stream.Dispose()}
   # A seek into UTF-8 can land halfway through a multi-byte character.
   $start843=0
@@ -108,32 +115,58 @@ function Read-Log82([string]$Sid){
   foreach($line in ($utf.GetString($buf,$start843,($count-$start843)) -split "\n")){
    if(!$line.Trim()){continue}
    # Completion records can contain a long final message. Keep lifecycle events within the bounded tail.
-   if($line -notmatch '"(user|assistant|turn_context|token_count|task_started|task_complete|turn_started|turn_aborted|turn_complete|turn_completed|turn_failed)"'){continue}
-   try{$e=ConvertFrom-Json $line}catch{continue}
-   if($vendor -eq 'codex'){
-    $p=$e.payload
-    if($e.type -eq 'turn_context'){$out.model=Get-Name82 $p.model;$out.effort=Get-Effort834 $p.effort $p.reasoning_effort $p.reasoningEffort $p.reasoning_level $p.collaboration_mode.settings.reasoning_effort}
-    if($e.type -eq 'event_msg'){
-     if($p.type -in 'task_complete','turn_aborted','task_started','turn_started','turn_complete','turn_completed','turn_failed'){$out.busy=($p.type -in 'task_started','turn_started')}
-     if($p.type -eq 'token_count' -and $null -ne $p.info.total_token_usage.total_tokens){$out.total843=[long]$p.info.total_token_usage.total_tokens}
-     if($p.type -eq 'token_count' -and $p.info.model_context_window -gt 0 -and $null -ne $p.info.last_token_usage.total_tokens){
-      $out.context=Get-Percent82 ([Math]::Min(100.0,100.0*$p.info.last_token_usage.total_tokens/$p.info.model_context_window))
+   if($line -notmatch '"(user|assistant|response_item|agent_message|user_message|exec_command_begin|mcp_tool_call_begin|exec_approval_request|apply_patch_approval_request|turn_context|token_count|task_started|task_complete|task_completed|task_failed|task_aborted|turn_started|turn_aborted|turn_complete|turn_completed|turn_failed)"'){continue}
+   try{$e=ConvertFrom-Json -InputObject $line -ErrorAction Stop}catch{$out.final846=$false;continue}
+   # A malformed usage record or excerpt must not suppress later lifecycle events.
+   try{
+    if($vendor -eq 'codex'){
+     $p=$e.payload
+     $kind=[string]$p.type
+     if($e.type -eq 'event_msg'){
+      if($kind -in 'task_started','turn_started'){
+       $out.busy=$true;$out.turn846=[string]$p.turn_id
+       $out.final846=$false;$out.tool843=$false
+      }elseif($kind -in 'task_complete','task_completed','task_failed','task_aborted','turn_aborted','turn_complete','turn_completed','turn_failed'){
+       if(!$p.turn_id -or !$out.turn846 -or $p.turn_id -ceq $out.turn846){
+        $out.busy=$false;$out.tool843=$false;$out.final846=$false
+       }
+      }elseif($out.busy -and $kind -in 'user_message','exec_command_begin','mcp_tool_call_begin','exec_approval_request','apply_patch_approval_request'){
+       $out.final846=$false;$out.tool843=($kind -ne 'user_message')
+      }elseif($kind -eq 'agent_message' -and $out.busy -and (!$p.turn_id -or $p.turn_id -ceq $out.turn846)){
+       $out.final846=($p.phase -ceq 'final_answer')
+      }
+      if($kind -eq 'token_count' -and $null -ne $p.info.total_token_usage.total_tokens){$out.total843=[long]$p.info.total_token_usage.total_tokens}
+      if($kind -eq 'token_count' -and $p.info.model_context_window -gt 0 -and $null -ne $p.info.last_token_usage.total_tokens){
+       $out.context=Get-Percent82 ([Math]::Min(100.0,100.0*$p.info.last_token_usage.total_tokens/$p.info.model_context_window))
+      }
      }
+     if($e.type -eq 'turn_context'){$out.model=Get-Name82 $p.model;$out.effort=Get-Effort834 $p.effort $p.reasoning_effort $p.reasoningEffort $p.reasoning_level $p.collaboration_mode.settings.reasoning_effort}
+     if($e.type -eq 'response_item' -and $out.busy){
+      $out.final846=($kind -ceq 'message' -and $p.role -ceq 'assistant' -and $p.phase -ceq 'final_answer' -and (!$p.turn_id -or $p.turn_id -ceq $out.turn846))
+      $out.tool843=($kind -in 'function_call','custom_tool_call','local_shell_call','web_search_call','mcp_tool_call')
+     }
+     if($e.type -ne 'response_item' -or $p.type -ne 'message'){continue}
+    }else{
+     if($e.sessionId -ne $Sid -or !$e.cwd -or !(Test-TranscriptFolder82 $e.cwd) -or $e.isSidechain -or $e.isMeta -or $e.type -notin 'user','assistant'){continue}
+     $p=$e.message
+     $out.tool843=($p.stop_reason -eq 'tool_use' -or @($p.content|Where-Object {$_.type -in 'tool_use','tool_result','server_tool_use'}).Count -gt 0)
+     $out.final846=(!$out.tool843 -and $e.type -eq 'assistant' -and $p.stop_reason -ceq 'end_turn')
+     $out.ended846=0L
+     if($out.final846 -and $e.timestamp){try{$out.ended846=([datetimeoffset]$e.timestamp).ToUnixTimeMilliseconds()}catch{}}
+     $out.busy=($e.type -eq 'user' -or $out.tool843 -or (!$p.stop_reason -and !@($p.content|Where-Object {$_.type -eq 'text'}).Count -and $p.content -isnot [string]))
     }
-    if($e.type -ne 'response_item' -or $p.type -ne 'message'){continue}
-   }else{
-    if($e.sessionId -ne $Sid -or !$e.cwd -or !(Test-TranscriptFolder82 $e.cwd) -or $e.isSidechain -or $e.isMeta -or $e.type -notin 'user','assistant'){continue}
-    $p=$e.message
-    $out.tool843=($p.stop_reason -eq 'tool_use' -or @($p.content|Where-Object {$_.type -in 'tool_use','tool_result','server_tool_use'}).Count -gt 0)
-    $out.busy=($e.type -eq 'user' -or $out.tool843 -or (!$p.stop_reason -and !@($p.content|Where-Object {$_.type -eq 'text'}).Count -and $p.content -isnot [string]))
-   }
-   if($p.role -notin 'user','assistant'){continue}
-   $text=if($p.content -is [string]){$p.content}else{($p.content|Where-Object type -in 'text','input_text','output_text'|ForEach-Object {$_.text}) -join ' '}
-   if(!$text -or $text -match '^\s*(<environment_context|# AGENTS\.md|<system-|<user_instructions|<permissions)'){continue}
-   $out.items+=@([pscustomobject]@{who=$p.role;text=(Hide-Secret82 $text 470)})
-   if($out.items.Count -gt 6){$out.items=$out.items[-6..-1]}
+    if($p.role -notin 'user','assistant'){continue}
+    $text=if($p.content -is [string]){$p.content}else{($p.content|Where-Object type -in 'text','input_text','output_text'|ForEach-Object {$_.text}) -join ' '}
+    if(!$text -or $text -match '^\s*(<environment_context|# AGENTS\.md|<system-|<user_instructions|<permissions)'){continue}
+    $out.items+=@([pscustomobject]@{who=$p.role;text=(Hide-Secret82 $text 470)})
+    if($out.items.Count -gt 6){$out.items=$out.items[-6..-1]}
+   }catch{continue}
   }
- }catch{}
+  $out.completeRead846=$true
+ }catch{
+  # A sharing violation is transient. Retry on the next poll and keep an active turn locked.
+  if($prior.busy){$out.busy=$true;$out.final846=$false}
+ }
  return $out
 }
 function Get-EffortMeter834($Live,$Log,$Launch,[string]$Session){
@@ -157,7 +190,9 @@ function Get-EffortMeter834($Live,$Log,$Launch,[string]$Session){
 function Update-Input843($R){
  if($vendor -eq 'antigravity' -or !$R.screen843 -or $R.screen843 -notin 'ready','draft','working','permission','blocked','quiet'){return}
  if($nativeMode -and (!$WebTerminal -or !$tty.page -or $R.page843 -cne $tty.page)){return}
- $script:input843=@{at=Get-Time81;screen=[string]$R.screen843;hold=([bool]$R.hold843);preview=([bool]$R.preview843)}
+ $end846=($R.ended846 -is [bool] -and $R.ended846 -and $R.screen843 -ceq 'ready')
+ if(!$end846){$script:settle846=$null}
+ $script:input843=@{at=Get-Time81;ended846=$end846;page846=$R.page843;screen=[string]$R.screen843;hold=([bool]$R.hold843);preview=([bool]$R.preview843)}
  $script:meterCache82=$null
 }
 function Read-Signal843 {
@@ -169,9 +204,26 @@ function Read-Signal843 {
   if((Test-Id81 $s.sid) -and $s.token -cmatch '^[0-9a-f]{32}$' -and $s.stage -in 'turn','permission','stop','waking','interrupted','failure'){return $s}
  }catch{}
 }
+# A prompt alone never unlocks a transfer. Require the last assistant's explicit
+# final phase, an empty native composer with a completed footer, and two distinct
+# polls on the same unchanged session. Never infer completion from silence.
+function Test-Settled846($Log,$Signal,[long]$Now){
+ if(!$WebTerminal -or !$Log.completeRead846 -or !$Log.final846 -or $Log.tool843 -or !$input843.ended846 -or
+    $input843.page846 -cne $tty.page -or $input843.screen -cne 'ready' -or $Now -lt $input843.at -or $Now-$input843.at -ge 4500){
+  $script:settle846=$null;return $false
+ }
+ if($vendor -eq 'claude' -and ($Signal.stage -ne 'turn' -or $Log.ended846 -le $Signal.at)){$script:settle846=$null;return $false}
+ $stamp="$vendor|$($tty.page)|$($Log.sid)|$($Log.turn846)|$($Log.tick)|$($Log.size)|$($Signal.token)|$($Signal.at)"
+ if(!$settle846 -or $settle846.key -cne $stamp -or $Now-$settle846.last -gt 4500){
+  $script:settle846=@{key=$stamp;first=$input843.at;last=$input843.at}
+  return $false
+ }
+ $script:settle846.last=$input843.at
+ return ($input843.at-$settle846.first -ge 800)
+}
 function Get-BusyReason843($Log,$Signal,[long]$Now){
- if($managerBusy){return '經理正在處理本回合'}
- if($pendingTurns.Count -and !($nativeMode -and $vendor -in 'claude','antigravity')){return '經理還有訊息排隊中'}
+ if($managerBusy){$script:settle846=$null;return '經理正在處理本回合'}
+ if($pendingTurns.Count -and !($nativeMode -and $vendor -in 'claude','antigravity')){$script:settle846=$null;return '經理還有訊息排隊中'}
  if($vendor -eq 'antigravity'){return ''}
  if($Now-$input843.at -lt 4500){
   switch($input843.screen){
@@ -182,19 +234,24 @@ function Get-BusyReason843($Log,$Signal,[long]$Now){
   }
  }
  if(!$nativeMode){return ''}
- if($WebTerminal -and ($tty.ended -or $tty.waiting)){return '等待經理終端就緒'}
- if($nativeDir -and [IO.Directory]::Exists($nativeDir) -and [IO.Directory]::GetFiles($nativeDir,'*.req').Count){return '經理正在使用看板工具'}
+ if($WebTerminal -and ($tty.ended -or $tty.waiting)){$script:settle846=$null;return '等待經理終端就緒'}
+ if($nativeDir -and [IO.Directory]::Exists($nativeDir) -and [IO.Directory]::GetFiles($nativeDir,'*.req').Count){$script:settle846=$null;return '經理正在使用看板工具'}
  if($Signal){
   switch($Signal.stage){
-   'turn'{return 'Claude 正在處理本回合'}
-   'permission'{return 'Claude 正在等待權限或工具完成'}
+   'turn'{
+    if(Test-Settled846 $Log $Signal $Now){return ''}
+    return 'Claude 正在處理本回合'
+   }
+   'permission'{$script:settle846=$null;return 'Claude 正在等待權限或工具完成'}
    'waking'{if($Now-$Signal.at -lt 20000){return 'Claude 正在接收看板通知'}}
    'stop'{if($Now-$Signal.at -lt 1400){return '等待 Claude 完成收尾'}}
   }
  }
  if($Log.busy){
   if($vendor -eq 'claude' -and $Signal.stage -in 'stop','interrupted','failure' -and $Log.last843 -le ($Signal.at+1000)){return ''}
+  if($vendor -eq 'codex' -and (Test-Settled846 $Log $Signal $Now)){return ''}
   if($Log.tool843){return '經理正在使用工具或等待授權'}
+  if($input843.screen -eq 'ready' -and ($Now-$input843.at) -lt 4500){return '經理狀態待同步'}
   return '經理正在處理本回合'
  }
  return ''
@@ -274,10 +331,14 @@ function Get-Meter82 {
  $launch834=if($nativeMode -and $nativeDir){$meterLaunch834[$nativeDir]}else{$null}
  $eff834=Get-EffortMeter834 $m $log $launch834 $sid
  $reason843=Get-BusyReason843 $log $signal $now
+ $chosen=$b.models.manager
+ $next=@{model=[string]$chosen.model;effort=[string]$chosen.effort;economy=[bool]$b.economy843}
+ $evidence=if($managerBusy){'正在執行經理程序'}elseif($reason843 -eq '經理狀態待同步'){'終端已顯示輸入提示，回合紀錄尚未結束。暫不開放交接。'}elseif($reason843){$reason843}elseif($log.final846 -and ($log.busy -or $signal.stage -eq 'turn')){'已核對最後答覆與原生終端的完成提示'}elseif($signal.stage -eq 'stop'){'已收到 Claude 結束訊號'}elseif($log.last843){'最近對話紀錄未顯示執行中'}else{'尚未收到近期對話紀錄'}
+ $recent=if($log.last843){[long]$log.last843}elseif($signal.at){[long]$signal.at}else{0L}
  $delivery843=Update-Wake843 $signal $sid $reason843 $now
  if(!$reason843 -and $delivery843 -eq 'sent'){$reason843='Claude 正在接收看板通知'}
  $total843=if($null -ne $m.total843){$m.total843}elseif($sid -and $log.sid -ceq $sid){$log.total843}
- $script:meterCache82=@{at=$now;sid=$sid;total843=$total843;busyReason843=$reason843;delivery843=$delivery843;inbox843=Get-Inbox843;ram=$ram;context=$context;estimate=($null -eq $m.context -and $null -ne $context);short=Get-Percent82 $m.short;week=Get-Percent82 $m.week;model=Get-Name82 $m.model $log.model;effort=$eff834.value;effortSource=$eff834.source;busy=([bool]$reason843);received=[bool]$transfer82.read;receipt=[string]$transfer82.id}
+ $script:meterCache82=@{at=$now;sid=$sid;nextPreview=$next;activityPreview=$evidence;lastPreview=$recent;total843=$total843;busyReason843=$reason843;delivery843=$delivery843;inbox843=Get-Inbox843;ram=$ram;context=$context;estimate=($null -eq $m.context -and $null -ne $context);short=Get-Percent82 $m.short;week=Get-Percent82 $m.week;model=Get-Name82 $m.model $log.model;effort=$eff834.value;effortSource=$eff834.source;busy=([bool]$reason843);received=[bool]$transfer82.read;receipt=[string]$transfer82.id}
  if($vendor -ne 'antigravity'){
   $meterCache82.excerpt843=if($log.items){Get-Hash81 (ConvertTo-Text81 @($log.items))}else{''}
   if($input843.preview){$meterCache82.revision843=Get-PreviewRevision843 $meterCache82}

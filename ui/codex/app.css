@@ -833,7 +833,7 @@ dialog.updates84{width:min(525px,94vw);max-height:90vh;overflow-y:auto;border:1p
 @media(max-width:1110px){#left .bar .sub,#left .bar .divider{display:none}}
 
 
-/* 8.4.5 · consistent three-line question cards and local report reader */
+/* 8.4.6 · consistent three-line question cards and local report reader */
 html:not(.agy841) .ticket.ask .row{align-items:flex-start}
 html:not(.agy841) .ticket.ask:not(.expanded843) .desc{
  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;
@@ -958,3 +958,44 @@ html:not(.agy841) #prompt81>pre>h4{font:600 14px/1.5 var(--sans);color:var(--min
 .history845 .check845{color:#ffd492;background:#453522}
 .history845 small{overflow-wrap:anywhere;user-select:text}
 .settings834:has(.history845[open]) .actions82{position:sticky;bottom:0;background:#141f2d;padding-bottom:10px;z-index:2}
+
+/* A compact, separate row for the next manager. Keep the CLI's own report visible. */
+#connection[data-phase]::before{content:"";display:inline-block;width:7px;height:7px;margin:0 7px 1px 0;border-radius:50%;background:#7ae2c4}
+#connection[data-phase="busy"]::before{background:#83baff}
+#connection[data-phase="sync"]::before{background:#ffc46e}
+#connection[data-phase="sync"]{color:#ffda94}
+.meta82{flex-wrap:wrap}
+.meta82 .nextPreview{color:#a7bfd2;font-size:12px;line-height:1.4;max-width:100%;overflow-wrap:anywhere}
+.meta82 .nextPreview[hidden]{display:none}
+.choicePreview{margin-top:13px;padding:12px 14px;border:1px solid #345061;border-radius:10px;background:#0f1b27;line-height:1.75;color:#d7e6f3;font-size:13px;overflow-wrap:anywhere}
+.choicePreview div:first-child{color:#87e8cf}
+.choicePreview small{color:#adbed2;display:block;margin-top:4px;font-size:12px}
+.actionsPreview{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:7px;margin:9px 0 13px}
+.actionsPreview button{padding:9px 4px;font-size:13px;border-radius:8px;background:#1c2c3d;border:1px solid #35495b;color:#cfdfeb}
+.actionsPreview button:is(:hover,:focus-visible){border-color:#7be2c6;color:#8befd2;background:#17393c}
+.reviewTagPreview{font-size:12px;color:#c1b4ff}
+
+#modal .cardTools846,#modal .remove846>div{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+#modal .cardTools846{border-bottom:1px solid #354555;padding:0 0 12px;margin:0 0 12px}
+#modal .cardTools846 button{font-size:13px;padding:7px 10px;line-height:1.45;min-width:0}
+#modal .remove846{font-size:13px;color:#ffc090}
+#modal .remove846[open]{width:100%}
+#modal .remove846 summary{cursor:pointer;padding:6px}
+#modal .remove846 button{color:#ffc4b5;border-color:#714944}
+#shell .reader846{position:absolute;inset:0 24px auto 0;z-index:5;box-sizing:border-box;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 15px 6px;background:#0e141f;color:#d6e2f1;user-select:text;line-height:1.55;font:14px/1.55 Consolas,monospace;scrollbar-color:#7693aa #172334}
+#shell .reader846 summary{cursor:pointer;color:#88d8cb;font-size:13px;padding:5px 10px}
+#shell .reader846 details{margin:6px 0;background:#152430;border:1px solid #2c4855;border-radius:7px}
+#shell .reader846 details>div{padding:8px 10px;border-top:1px solid #2c4855;color:#b4c6da}
+#shell .reader846 small{display:block;color:#90a7bb;margin-bottom:9px}
+#left .clipBtn841[aria-pressed=true]{color:#8aecd2;border-color:#4baa9a;background:#143434}
+#left{container-type:inline-size}
+#left .bar #connection{min-width:0}
+@container (max-width:590px){
+ #left .bar .sub,#left .bar .divider{display:none}
+ #left .bar{padding-inline:12px;gap:7px}
+ #left .clipBtn841{padding-inline:6px}
+}
+@container (max-width:415px){
+ #left .bar{flex-wrap:wrap;row-gap:4px;padding-block:6px}
+ #left .bar #connection[data-phase]{flex-basis:100%;max-width:100%!important}
+}

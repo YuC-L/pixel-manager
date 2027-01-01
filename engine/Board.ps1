@@ -158,16 +158,24 @@ function Invoke-Board81($R){
   }
   'desktopMode'{return Set-DesktopMode834 $R}
   'catalog'{
-   $script:catalog=@(Get-Catalog81)
-   return @{catalog=$catalog;settings=$b.models}
+   $issue=''
+   try{Update-CatalogPreview}catch{$issue=$_.Exception.Message}
+   return @{catalog=@($script:catalog);settings=$b.models;problem=$issue;economy=[bool]$b.economy843}
   }
   'model'{
-   if($R.scope -notin 'manager','worker','reviewer'){throw '角色無效。'}
-   $m=$catalog|Where-Object model -eq $R.model|Select-Object -First 1
-   if($R.model -and (!$m -or ($R.effort -and $R.effort -notin $m.efforts))){throw '模型選項已變動。'}
+   if($R.scope -isnot [string] -or $R.scope -cnotin 'manager','worker','reviewer'){throw '角色無效。'}
+   if($R.model -and (!$script:catalog.Count -or $script:catalogProviderPreview -cne $vendor)){throw '請先取得這個平台的模型清單。'}
+   if($vendor -eq 'antigravity' -and $R.model){
+    $m=$catalog|Where-Object model -eq $R.model|Select-Object -First 1
+    if(!$m -or ($R.effort -and $R.effort -notin $m.efforts)){throw '模型選項已變動。'}
+   }
    Test-Model81 $R.model $R.effort
-   $b.models.($R.scope)=if($R.model){[pscustomobject]@{model=$R.model;effort=$R.effort}}else{$null}
-   return @{message='已保存，於下一次啟動該角色時生效。'}
+   $selected=if($R.model){[pscustomobject]@{model=$R.model;effort=$R.effort}}else{$null}
+   $null=Get-EffectiveLevelPreview $selected
+   $b.models.($R.scope)=$selected
+   $script:meterCache82=$null
+   $when=if($R.scope -eq 'manager'){'下次啟動經理時套用，本次經理維持原設定。'}else{'該角色下次啟動時套用。'}
+   return @{message="設定已儲存。$when"}
   }
   'memories'{
    $items=@();foreach($m in $b.memories){$items+=,@("$($m.project) · $($m.kind)",$m.text)}

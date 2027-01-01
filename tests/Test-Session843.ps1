@@ -1,8 +1,8 @@
 ﻿#requires -Version 5.1
 # Synthetic in-memory managers and tickets. Never invoke a vendor CLI, UI handler or account.
-[CmdletBinding()]param()
+[CmdletBinding()]param([string]$Base=(Split-Path -Parent $PSScriptRoot))
 $ErrorActionPreference='Stop'
-$engine=Join-Path (Split-Path -Parent $PSScriptRoot) 'engine'
+$engine=Join-Path $Base 'engine'
 foreach($part in 'Store','Dispatch','Desktop','Board','Workers','Handoff','Relay83'){. (Join-Path $engine "$part.ps1")}
 $script:checks=0
 function Check843($Ok,$Reason){if(!$Ok){throw "FAIL $Reason"};$script:checks++}
@@ -100,6 +100,9 @@ foreach($vendor in 'codex','claude'){
  Check843 ($b.managerTokens -eq 103) 'resume baseline'
  $null=Invoke-Board81 ([pscustomobject]@{op='economy843';value=$true})
  Check843 ((@(Get-ModelArgs81 $null) -join ' ') -match 'medium') 'default model economy'
+ $script:catalogTickPreview=Get-Time81
+ $script:catalogProviderPreview=$vendor
+ $script:catalog=@([pscustomobject]@{model='sonnet';efforts=@('low','medium')})
  $low=@(Get-ModelArgs81 ([pscustomobject]@{model='sonnet';effort='low'}))
  Check843 (($low -join ' ') -match 'low') 'retain low'
  $ref=New-Id81

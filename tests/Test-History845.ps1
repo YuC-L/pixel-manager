@@ -1,7 +1,8 @@
 ﻿#requires -Version 5.1
 # Self-contained test. Only synthetic transcripts under the fresh test directory.
+param([string]$Base=(Split-Path -Parent $PSScriptRoot))
 $ErrorActionPreference='Stop'
-$engine=Join-Path (Split-Path -Parent $PSScriptRoot) 'engine'
+$engine=Join-Path $Base 'engine'
 foreach($part in 'Store','Desktop','Board','Workers','Telemetry','Handoff','Relay83'){. (Join-Path $engine "$part.ps1")}
 $box=Join-Path ([IO.Path]::GetTempPath()) ('pm-ho-'+(New-Id81))
 $oldCodex=$env:CODEX_HOME
@@ -45,6 +46,11 @@ function Start-Process81($exe,$argv,$dir){
  $reply+=ConvertTo-Text81 @{id=5;result=@{}}
  $error845=if($script:late){'database locked'}else{"thread not loaded: $victim"}
  $reply+=ConvertTo-Text81 @{id=6;error=@{code=-32600;message=$error845}}
+ $index=@()
+ if($stillListed){$index+=@{id=$victim}}
+ $reply+=ConvertTo-Text81 @{id=100;result=@{data=@();nextCursor='next'}}
+ $reply+=ConvertTo-Text81 @{id=101;result=@{data=@()}}
+ $reply+=ConvertTo-Text81 @{id=102;result=@{data=$index}}
  $stub=[pscustomobject]@{StandardInput=[IO.StringWriter]::new();StandardOutput=[IO.StringReader]::new(($reply -join "`n"));StandardError=[IO.StringReader]::new('');HasExited=$true;ExitCode=0}
  $stub|Add-Member ScriptMethod Dispose {}
  $stub|Add-Member ScriptMethod WaitForExit {param($ms) $true}
@@ -144,7 +150,10 @@ try{
    $row=(Run845 'list').items[0]
    Verify845 ($row.pending -and $deleted -eq 1) 'pending acknowledgement stored'
    Reject845 {Run845 'delete' $row $token $true} '只核對'
-   $late=$false;$null=Run845 'verify' $row
+   $late=$false;$stillListed=$true
+   Reject845 {Run845 'verify' $row} '索引尚未同步'
+   Verify845 ($deleted -eq 1 -and (Run845 'list').items[0].pending) 'stale archived index only verifies'
+   $stillListed=$false;$null=Run845 'verify' $row
    Verify845 ($deleted -eq 1) 'no duplicate deletion'
   }else{
    $file=Log845 $victim 'different text'

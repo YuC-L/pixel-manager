@@ -1,8 +1,13 @@
 ﻿function Test-Model81($Model,$Effort){
+ if($null -ne $Model -and $Model -isnot [string]){throw '模型必須是文字。'}
+ if($null -ne $Effort -and $Effort -isnot [string]){throw '推理強度必須是文字。'}
  if(!$Model -and !$Effort){return}
+ if($vendor -in 'codex','claude'){
+  Confirm-PairPreview $Model $Effort
+  return
+ }
  if($Model -notmatch '^[a-zA-Z0-9][A-Za-z0-9._/-]{0,110}$' -or ($Effort -and $Effort -notin 'minimal','low','medium','high','xhigh','max','none')){throw '無效的模型或推理強度。'}
  if($vendor -eq 'antigravity' -and $Effort -and $Effort -cnotin 'low','medium','high','xhigh','max'){throw '請確認 agy models 支援此推理強度。'}
- if($vendor -eq 'claude' -and $Model -notin 'opus','sonnet','haiku'){throw '請使用清單中的 Claude 模型。'}
 }
 function Start-Batch81($Request,[switch]$Preview,[switch]$Approved){
  $items=@($Request.tickets)
@@ -44,7 +49,7 @@ function Start-Batch81($Request,[switch]$Preview,[switch]$Approved){
   $model=$item.model;$effort=$item.effort
   if(!$model -and !$Approved){$model=$b.models.worker.model;if(!$effort){$effort=$b.models.worker.effort}}
   Test-Model81 $model $effort
-  if($item.edit -or $effort -in 'xhigh','max'){$must=$true}
+  if($item.edit -or ($effort -and $effort -notin 'none','minimal','low','medium','high')){$must=$true}
   $list+=[pscustomobject]@{project=$info.project;repo=$info.scope;code=$code;title=[string]$item.title;details=[string]$item.details;after=$deps;edit=[bool]$item.edit;model=$model;effort=$effort;rulesHash=$info.fingerprint;selection=if($model){"$model $effort"}else{'CLI 預設'}}
   if($auto844){$list[-1]|Add-Member NoteProperty autoTask844 $auto844}
   if($vendor -eq 'antigravity' -and $item.edit){
