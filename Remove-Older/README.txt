@@ -1,18 +1,18 @@
-﻿Pixel Manager 8.4.6　備份管理
+﻿Pixel Manager 8.4.7　備份管理
 
 只要升級，請在主安裝程式的清理選單按 Enter，保留備份。
 要清理時，先完成或暫停派工，等交接結束，輸入 /exit 關閉所有經理，再開新的 PowerShell。
 在本資料夾執行下列指令預覽，兩行均不會刪除檔案。
 
-保留每個安裝位置最新一組可核對的 8.4.6 手動備份
-    .\Review-PixelBackups834.ps1 -Version846 -Retention KeepLatest
+保留每個安裝位置最新一組可核對的 8.4.7 手動備份
+    .\Review-PixelBackups834.ps1 -Version847 -Retention KeepLatest
 
-列出全部可核對的 8.4.6 手動備份
-    .\Review-PixelBackups834.ps1 -Version846 -Retention ClearAll
+列出全部可核對的 8.4.7 手動備份
+    .\Review-PixelBackups834.ps1 -Version847 -Retention ClearAll
 
 這兩種策略對應安裝器「清理」選單的 4 和 5。安裝平台的選單另行顯示。
-檢查其他版本時，將 -Version846 改成對應選項。每次只能選一個版本。
-8.4.5 用 -Version845，8.4.4 用 -Version844，8.4.3 用 -Version843，8.4.2 用 -Version842，8.4.1 用 -Version841，8.4.0 用 -Version84。省略版本選項時只檢查 8.3.4。
+檢查其他版本時，將 -Version847 改成對應選項。每次只能選一個版本。
+8.4.6 用 -Version846，8.4.5 用 -Version845，8.4.4 用 -Version844，8.4.3 用 -Version843，8.4.2 用 -Version842，8.4.1 用 -Version841，8.4.0 用 -Version84。省略版本選項時只檢查 8.3.4。
 清單會顯示平台、時間與容量。程式會保留缺件、已修改、連結或無法核對的項目。
 自訂安裝可用 -ModuleRoot 限定單一安裝位置。自動更新的回復點不在本工具清理範圍內。
 

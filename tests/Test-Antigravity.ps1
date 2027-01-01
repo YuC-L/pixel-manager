@@ -290,7 +290,7 @@ try{
   try{
    $diagnosis=$child842.StandardError.ReadToEndAsync()
    $init842=Rpc842 $child842 $Context initialize @{protocolVersion='2025-06-18'}
-   Expect ($init842.serverInfo.version -ceq '8.4.6') 'wrong MCP version'
+   Expect ($init842.serverInfo.version -ceq '8.4.7') 'wrong MCP version'
    $defs=(Rpc842 $child842 $Context 'tools/list' @{}).tools
    if($Role842 -eq 'manager'){
     Expect ('dispatch_edit_file' -notin $defs.name -and $init842.instructions -match 'files') 'manager isolation'

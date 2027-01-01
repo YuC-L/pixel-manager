@@ -29,7 +29,7 @@ function Get-Visible81($T){
   updated=$T.updated;steps=Limit-Text81 $T.details 560;check=$T.audit;live=(!$T.archived -and $T.state -notin 'done','cancelled')
   draft=(!$T.qa -and $T.state -eq 'done');limit=$T.limit;note=$T.question;focus=($T.claims -join '、');feed=@($T.trail|Select-Object -Last 4)
   after=@(foreach($d in $T.after){[ordered]@{id=$d;ok=([bool]($b.tasks|Where-Object {$_.id -eq $d -and $_.state -eq 'done'}))}})
-  corrections=$T.attempts;reviewOf=$related;desktopLabel=Get-DesktopLabel834 $T;resumeOK=$can;recycleOK=Test-BoardDelete834 $T 'chat';purgeOK=Test-BoardDelete834 $T 'full';clearing=[bool]$T.cleared834
+  corrections=$T.attempts;reviewOf=$related;desktopState847=$T.desktop834.state;desktopLabel=Get-DesktopLabel834 $T;resumeOK=$can;recycleOK=Test-BoardDelete834 $T 'chat';purgeOK=Test-BoardDelete834 $T 'full';clearing=[bool]$T.cleared834
  }
  [pscustomobject]$row
 }
@@ -133,6 +133,10 @@ function Invoke-Board81($R){
    elseif($text -eq '/help'){Add-Chat81 '系統' '直接描述專案與任務。/status 查看狀態，/exit 結束經理，模型請在更多功能選取。'}
    else{New-Turn81 $text}
    return @{message='已送給經理'}
+  }
+  'retro847'{
+   # Fixed, existing terminal artwork only. No caller-supplied file names.
+   return @{frames=Get-Json81 (Join-Path $PSScriptRoot 'retro80.json')}
   }
   'plans'{return @{plans=@(Get-Plans81)}}
   'decide'{
@@ -258,6 +262,7 @@ function Invoke-Board81($R){
    return @{message='已送交經理，等候轉交原票。'}
   }
   'archive'{
+   if($t.audit -eq 'running' -or $t.cleared834 -or $jobs.ContainsKey($t.id)){throw '請等候審查或清理結束後再封存或還原。'}
    if($t.state -notin 'done','cancelled'){throw '只能封存已完成或已取消的票。'}
    if($t.desktop834.state -eq 'pending'){Set-DesktopMark834 $t 'skipped'}
    $t.archived=!$t.archived;$t.rev++;return @{message=if($t.archived){'已封存。'}else{'已還原。'}}

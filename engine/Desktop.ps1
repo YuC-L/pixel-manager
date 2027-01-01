@@ -81,7 +81,7 @@ function Invoke-Server81($Operation,$Card,$Kind='chat',$Plan=$null){
   throw "Codex $Method 本機服務未回應，請關閉預覽並核對原對話。請勿連續重試。"
  }
  try{
-  $params834=@{clientInfo=@{name='pixel_board';title='Pixel Manager';version='8.4.6'}}
+  $params834=@{clientInfo=@{name='pixel_board';title='Pixel Manager';version='8.4.7'}}
   if($Operation -ne 'catalog'){$params834.capabilities=@{experimentalApi=$true}}
   $init=Call-Server81 1 'initialize' $params834
   Write-Input81 $pr '{"method":"initialized"}'

@@ -36,7 +36,7 @@ while($null -ne ($row=$inStream.ReadLine())){
    'initialize'{
     $pv=$msg.params.protocolVersion
     if($pv -notmatch '^\d{4}-\d\d-\d\d$'){$pv='2025-06-18'}
-    $resp.result=@{protocolVersion=$pv;serverInfo=@{name='pixel';version='8.4.6'};capabilities=@{tools=@{}};instructions=$instructions}
+    $resp.result=@{protocolVersion=$pv;serverInfo=@{name='pixel';version='8.4.7'};capabilities=@{tools=@{}};instructions=$instructions}
     if($nativeBoard){$resp.result.capabilities.resources=@{}}
    }
    'resources/list'{$resp.result=@{resources=@()}}
