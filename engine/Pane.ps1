@@ -17,7 +17,7 @@
    try{
     $r=Read-PaneJson834 $busy
     $d=Invoke-Board81 $r
-    if($r.op -notin 'ping','update84','purgePreview','cancelPurge','purge','recycle','handoffPreview','handoffRead','handoffList','handoffSave','handoffStart','handoffCancel','handoffCommit','handoffTerm'){Save-Board81}
+    if($r.op -notin 'ping','retro847','update84','purgePreview','cancelPurge','purge','recycle','handoffPreview','handoffRead','handoffList','handoffSave','handoffStart','handoffCancel','handoffCommit','handoffTerm'){Save-Board81}
     $out=ConvertTo-Text81 @{data=$d}
    }catch{$out=ConvertTo-Text81 @{error=$_.Exception.Message}}
    try{Publish-Pane834 $answer $out}

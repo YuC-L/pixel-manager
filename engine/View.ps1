@@ -206,7 +206,7 @@ try{
  $phase='form'
  [Windows.Forms.Application]::EnableVisualStyles()
  $form=[Windows.Forms.Form]::new()
- $form.Text="Pixel Manager 8.4.6   /   $appName"
+ $form.Text="Pixel Manager 8.4.7   /   $appName"
  $form.StartPosition='CenterScreen'
  $form.MinimumSize=[Drawing.Size]::new(880,550)
  $form.Size=[Drawing.Size]::new(1390,850)

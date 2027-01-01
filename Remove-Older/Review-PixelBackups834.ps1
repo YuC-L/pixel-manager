@@ -1,7 +1,7 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-  核對 Pixel Manager 同版備份。-Version846 只處理 8.4.6，-Version845 只處理 8.4.5，-Version844 只處理 8.4.4，-Version843 只處理 8.4.3，-Version842 只處理 8.4.2，-Version841 只處理 8.4.1，-Version84 只處理 8.4.0，未指定版本時只處理 8.3.4。預設只顯示預覽。
+  核對 Pixel Manager 同版備份。-Version847 只處理 8.4.7，-Version846 只處理 8.4.6，-Version845 只處理 8.4.5，-Version844 只處理 8.4.4，-Version843 只處理 8.4.3，-Version842 只處理 8.4.2，-Version841 只處理 8.4.1，-Version84 只處理 8.4.0，未指定版本時只處理 8.3.4。預設只顯示預覽。
 .DESCRIPTION
   先關閉經理。每組必須有原版模組和同一時間代碼的設定備份。
   -ModuleRoot 指定安裝時的 Modules 完整路徑，省略則檢查使用者的標準位置。
@@ -21,16 +21,23 @@ param(
  [switch]$Version844,
  [switch]$Version845,
  [switch]$Version846,
+ [switch]$Version847,
  [string]$ModuleRoot,
  [ValidateSet('Manual','KeepLatest','ClearAll')][string]$Retention='Manual'
 )
-if(@($Version84,$Version841,$Version842,$Version843,$Version844,$Version845,$Version846 | Where-Object {$_}).Count -gt 1){throw '每次只能選取一個版本。'}
+if(@($Version84,$Version841,$Version842,$Version843,$Version844,$Version845,$Version846,$Version847 | Where-Object {$_}).Count -gt 1){throw '每次只能選取一個版本。'}
 if($IncludeLatest -and $Retention -ne 'Manual'){throw '-IncludeLatest 僅供手動選取時使用。'}
 $protectNewest=($Retention -eq 'KeepLatest' -or ($Retention -eq 'Manual' -and !$IncludeLatest))
 $ErrorActionPreference='Stop'
 if($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage'){throw '目前的 PowerShell 環境不支援此工具。'}
 $utf8=[Text.UTF8Encoding]::new($false,$true)
 $choices=[Collections.Generic.List[object]]::new()
+$build847=@{
+ 'b62ddc6c5e6eb39f420dede159a75d7d07182d96c76d24879fb0d493c77b798d'='Codex'
+ 'd5210619812d8cb3d3fc691895d60238a48efc65d7cd31f74112e34d2f0ebb7f'='Claude'
+ '227c90af5f69026cb9dab1b09e5600a00c10752056b3870eae449d88e3f2b980'='Both'
+ '2c3962c58ce8c1bda9c64fbf906b1da06f7121cb26b939e04af74ab6040755c8'='Terminal'
+}
 $build846=@{
  '72a5e2619c6e8c1b81bc1529b4a4ee2df26da63174aa6066651b68a938fb159e'='Codex'
  '662d2dac1971d5d25df5e221b3f71384ff0ce284bcea85a36d9c128b9fdd93ec'='Claude'
@@ -207,7 +214,8 @@ function Get-Pm834Layout($Snap,[switch]$Active){
  [Array]::Sort($names,[StringComparer]::Ordinal)
  $lines=foreach($k in $names){"$k=$($Snap.Hash[$k])"}
  $sig=Get-BytesHash $utf8.GetBytes(($lines -join "`n"))
- if($build846.ContainsKey($sig)){$version='8.4.6';$layout=$build846[$sig]}
+ if($build847.ContainsKey($sig)){$version='8.4.7';$layout=$build847[$sig]}
+ elseif($build846.ContainsKey($sig)){$version='8.4.6';$layout=$build846[$sig]}
  elseif($build845.ContainsKey($sig)){$version='8.4.5';$layout=$build845[$sig]}
  elseif($build844.ContainsKey($sig)){$version='8.4.4';$layout=$build844[$sig]}
  elseif($build843.ContainsKey($sig)){$version='8.4.3';$layout=$build843[$sig]}
@@ -233,7 +241,7 @@ function Assert-Pm834Config($Snap,[string]$Layout){
  $fields=@($cfg.PSObject.Properties.Name)
  # Auto-updates preserve legacy six-field settings. 8.4.1 and later can include agy.exe.
  $cli=@{codex='codex.exe';claude='claude.exe'}
- if($edition84 -in '8.4.1','8.4.2','8.4.3','8.4.4','8.4.5','8.4.6' -and $fields -ccontains 'antigravity'){$cli.antigravity='agy.exe'}
+ if($edition84 -in '8.4.1','8.4.2','8.4.3','8.4.4','8.4.5','8.4.6','8.4.7' -and $fields -ccontains 'antigravity'){$cli.antigravity='agy.exe'}
  $allowed=@('root','version','theme','terminalOnly')+@($cli.Keys)
  if($fields.Count -ne $allowed.Count -or @($fields|Where-Object {$_ -cnotin $allowed}).Count -ne 0){throw '設定欄位不同'}
  foreach($field in $cli.Keys){
@@ -317,7 +325,7 @@ function Assert-Pm834Choice($entry){
  }
  Assert-Pm834Pair $entry $groups
 }
-$edition84=if($Version846){'8.4.6'}elseif($Version845){'8.4.5'}elseif($Version844){'8.4.4'}elseif($Version843){'8.4.3'}elseif($Version842){'8.4.2'}elseif($Version841){'8.4.1'}elseif($Version84){'8.4.0'}else{'8.3.4'}
+$edition84=if($Version847){'8.4.7'}elseif($Version846){'8.4.6'}elseif($Version845){'8.4.5'}elseif($Version844){'8.4.4'}elseif($Version843){'8.4.3'}elseif($Version842){'8.4.2'}elseif($Version841){'8.4.1'}elseif($Version84){'8.4.0'}else{'8.3.4'}
 Write-Host "Pixel Manager $edition84　｜　同版備份清理" -ForegroundColor Cyan
 if($onlyRoot){Write-Host "本次模組目錄　$onlyRoot"}
 Write-Host '每一組都包含原模組和同批設定備份。現用程式、現用設定、專案、工單和對話會保留。'
