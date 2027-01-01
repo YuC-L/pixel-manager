@@ -73,7 +73,11 @@ try{
   Remove-Card844 $source
   Start-Round844
   $next=(Start-Batch81 $request).jobs[0]
-  Expect844 ($qa.code -ceq 'QA-4' -and $next.code -ceq 'TASK-005' -and $b.round -eq 3) 'QA alone prevents reset'
+  if($vendor -eq 'antigravity'){
+   Expect844 ($qa.code -ceq 'QA-4' -and $next.code -ceq 'TASK-005' -and $b.round -eq 3) 'original numbering'
+  }else{
+   Expect844 ($qa.code -ceq 'QA-001' -and $next.code -ceq 'TASK-004' -and $b.round -eq 3 -and $b.qaSeq845 -eq 1) 'QA has an independent counter'
+  }
   $card=Get-Card81 $next.id
   $card.state='done'
   Remove-Card844 $card
@@ -88,7 +92,7 @@ try{
   Decide844 $plan approve
   if($vendor -in 'codex','claude'){Reject844 {Start-Round844} '核准'}
   $launched=(Launch844 $plan).jobs[0]
-  Expect844 ($launched.code -ceq 'TASK-006' -and $b.round -eq 3) 'rejected rounds do not change numbers'
+  Expect844 ($launched.code -ceq $(if($vendor -eq 'antigravity'){'TASK-006'}else{'TASK-005'}) -and $b.round -eq 3) 'rejected rounds do not change numbers'
   $card=Get-Card81 $launched.id
   $card.state='done'
   Remove-Card844 $card
@@ -104,8 +108,11 @@ try{
   Expect844 ($source.ref -cne $old.ref -and (Get-TaskPath81 $source) -ne $oldFolder -and [IO.File]::Exists((Join-Path $oldFolder 'request.md'))) 'reused display code cannot overwrite prior request'
   $source.state='review'
   $review=Start-Review81 @($source) 'verify again' 0
-  Expect844 ($review.id -ceq 'T08' -and $review.code -ceq 'QA-8' -and $review.sources[0] -ceq 'T07') 'permanent review ID and source link'
+  Expect844 ($review.id -ceq 'T08' -and $review.code -ceq 'QA-001' -and $review.sources[0] -ceq 'T07') 'permanent review ID and source link'
   $qa=Get-Card81 $review.id
+  Expect844 ((Get-Title845 $qa) -ceq '審查 TASK-001') 'current review uses the displayed source code'
+  $older845=[pscustomobject]@{title='審查 T07';qa=$true;sources=@('T07')}
+  Expect844 ((Get-Title845 $older845) -ceq '審查 TASK-001' -and $older845.title -ceq '審查 T07') 'old QA titles resolve without changing the request'
   $qa.state='done';$source.audit='pass';$source.state='done'
   Start-Round844
   $plan=Draft844 $request

@@ -61,7 +61,7 @@ function Read-Http81($Client){
    $reply=Switch-Term81 $request.page
   }else{
    $reply=Invoke-Board81 $request
-  if($request.op -notin 'ping','update84','purgePreview','cancelPurge','purge','recycle','handoffPreview','handoffRead','handoffList','handoffSave','handoffStart','handoffCancel','handoffCommit','handoffTerm','catalog','brief','plans','memories','detail','audit','trail','read','docs','changes','desktop','export'){Save-Board81}
+  if($request.op -notin 'ping','history845','update84','purgePreview','cancelPurge','purge','recycle','handoffPreview','handoffRead','handoffList','handoffSave','handoffStart','handoffCancel','handoffCommit','handoffTerm','catalog','brief','plans','memories','detail','audit','trail','read','docs','changes','desktop','export'){Save-Board81}
   }
   $payload=ConvertTo-Text81 @{data=$reply}
  }catch{$payload=ConvertTo-Text81 @{error=Limit-Text81 $_.Exception.Message 450}}

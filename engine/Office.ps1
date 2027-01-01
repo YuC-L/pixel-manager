@@ -90,7 +90,7 @@ function Test-CodexNoDaemon818 {
 }
 $explicitEmbedded818=($nativeMode -and $vendor -eq 'codex' -and (Test-CodexNoDaemon818))
 if($Check){
- Write-Host "Pixel Manager 8.4.4   /   $vendor   /   PowerShell $($PSVersionTable.PSVersion)"
+ Write-Host "Pixel Manager 8.4.5   /   $vendor   /   PowerShell $($PSVersionTable.PSVersion)"
  Write-Host "工作目錄  $work"
  if($WebTerminal){Write-Host "終端介面  $($runtime.file)"}
  $versionArgs=@('--version')
@@ -166,13 +166,13 @@ try{
  if($Tab){Write-Host '正在 Windows Terminal 開啟雙欄分頁。若沒有現有視窗會另開一個。請保留啟動用的 PowerShell，左欄輸入 /exit 結束。'}
  elseif($Classic){Write-Host '終端機雙欄已啟動。請保留此視窗，左欄輸入 /exit 結束。'}
  if($windowMode){
-  Write-Host "Pixel Manager 8.4.4   /   WebView2 + ConPTY   /   $appName" -ForegroundColor Cyan
+  Write-Host "Pixel Manager 8.4.5   /   WebView2 + ConPTY   /   $appName" -ForegroundColor Cyan
   Write-Host "工作目錄  $work"
   Write-Host "請保留本視窗。桌面左欄輸入 /exit 結束。一般網頁模式可用 $entry -Manager -Web。"
   Start-Window813
  }elseif(!$Classic){
   Open-Local81
-  Write-Host 'Pixel Manager 8.4.4  ·  本機雙欄已啟動。保留本視窗，請在經理輸入 /exit 結束。'
+  Write-Host 'Pixel Manager 8.4.5  ·  本機雙欄已啟動。保留本視窗，請在經理輸入 /exit 結束。'
   Write-Host '瀏覽器未開啟時，可在核准的本機瀏覽器開啟以下一次工作階段專用網址。請勿分享。'
   if($WebTerminal){
    Write-Host "等網頁左欄就緒後啟動原生 $appName。請勿分享網址，使用 /exit 結束。"

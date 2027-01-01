@@ -272,7 +272,7 @@ function Complete-Ticket81($T,$J){
   foreach($id in $T.sources){
    $orig=Get-Card81 $id
    $orig.audit=$status
-   Add-Event81 $orig '拉拉' $status "$($T.id)　$summary"
+   Add-Event81 $orig '拉拉' $status "$(Get-Display845 $T)　$summary"
    if($status -eq 'return' -and $T.qa -eq 'review' -and $orig.state -eq 'review' -and $orig.attempts -lt $orig.autoFix){
     $orig.attempts++;$orig.fixing=$true
     Send-Again81 $orig "在原授權範圍內處理以下審查意見，不能擴大範圍。`n$result"

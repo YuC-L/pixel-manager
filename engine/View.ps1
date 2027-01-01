@@ -120,6 +120,9 @@ function Connect-View813{
     return
    }
    if($msg -ceq '"pm843:disarmPaste"'){$state.pasteGesture843=$null;return}
+   if($Vendor -in 'codex','claude' -and $msg -ceq '"pm845:close"' -and $state.closeRequest845 -and !$Probe){
+    $state.close=$true;return
+   }
    if($msg -ceq '"pm813:ready"'){
     if($state.nativePaste843 -and $state.url -ceq 'https://pixel-manager813.invalid/index.html'){
      $s.PostWebMessageAsJson('{"nativePaste843":true}')
@@ -203,7 +206,7 @@ try{
  $phase='form'
  [Windows.Forms.Application]::EnableVisualStyles()
  $form=[Windows.Forms.Form]::new()
- $form.Text="Pixel Manager 8.4.4   /   $appName"
+ $form.Text="Pixel Manager 8.4.5   /   $appName"
  $form.StartPosition='CenterScreen'
  $form.MinimumSize=[Drawing.Size]::new(880,550)
  $form.Size=[Drawing.Size]::new(1390,850)
@@ -236,6 +239,14 @@ try{
  $form.add_FormClosing({param($s,$e)
   if($state.close -or $Probe -or $e.CloseReason.ToString() -ne 'UserClosing'){return}
   if($state.mini){$e.Cancel=$true;$state.next='restore';return}
+  if($Vendor -in 'codex','claude' -and $state.ready -and !$state.bad){
+   try{
+    $state.closeRequest845=$true
+    $web.CoreWebView2.PostWebMessageAsJson('{"close845":true}')
+    $e.Cancel=$true;return
+   }catch{}
+  }
+  # Retain the fail-safe only during startup or renderer failure.
   $answer=[Windows.Forms.MessageBox]::Show($form,"要結束 $appName 與看板嗎？執行中的工作也會停止。",$form.Text,'OKCancel','Question','Button2')
   if($answer.ToString() -ne 'OK'){$e.Cancel=$true;return}
   $state.close=$true

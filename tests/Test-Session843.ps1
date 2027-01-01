@@ -7,6 +7,9 @@ foreach($part in 'Store','Dispatch','Desktop','Board','Workers','Handoff','Relay
 $script:checks=0
 function Check843($Ok,$Reason){if(!$Ok){throw "FAIL $Reason"};$script:checks++}
 function Save-Board81 { $script:clock++ }
+# Real local transcript and manager deletion coverage is in Test-History845.
+function Get-Activity845 {if(!$script:fixture.total843){return @{state='empty'}};return @{state='valid';title='fixture';path='fixture'}}
+function Invoke-Server81($Operation){if($Operation -ne 'resume845'){throw 'unexpected operation'};return 'verified845'}
 function Get-Meter82 {return $script:fixture}
 function Get-NativeId83 {return $script:fixture.sid}
 function Get-Project81 {return [pscustomobject]@{folder=$work;project='demo';scope='';scope_dir=$work;fingerprint='rules';projectRules=@()}}

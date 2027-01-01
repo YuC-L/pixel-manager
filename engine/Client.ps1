@@ -27,6 +27,10 @@ function Request-Office81($Req){
  $res.data
 }
 
+function Show-Code845($Row){
+ if($vendor -eq 'antigravity'){return $Row.id}
+ $Row.code
+}
 function Short-Line81($Line){
  $plain=([string]$Line -replace '[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]',' ')
  $max=[math]::Max(1,[Console]::WindowWidth-1)
@@ -217,7 +221,7 @@ while([IO.Directory]::Exists($Session) -and ![IO.File]::Exists((Join-Path $Sessi
   for($k=$first;$k -lt [math]::Min($rows.Count,$first+$take);$k++){
    $row=$rows[$k];$color=if($index -eq $k){'Yellow'}else{'Gray'}
    $cursor=if($index -eq $k){'›'}else{' '}
-   Write-Host (Short-Line81 "$cursor $($row.id) $($row.code) $($row.label) $($row.title)") -ForegroundColor $color
+   Write-Host (Short-Line81 "$cursor $(if($vendor -eq 'antigravity'){$row.id}) $($row.code) $($row.label) $($row.title)") -ForegroundColor $color
   }
   if($showAsk){Write-Host (Short-Line81 $card.question) -ForegroundColor Yellow}
   Show-Footer81 $height $width $historyMode
@@ -289,7 +293,7 @@ while([IO.Directory]::Exists($Session) -and ![IO.File]::Exists((Join-Path $Sessi
     if(!$card.purgeOK){Show-Message81 '請選擇已結案或尚未回覆的待答工單。';continue}
     $req.op='purgePreview'
     $view834=Request-Office81 $req
-    Write-Host "$($view834.id)  $($view834.project)  $($view834.title)"
+    Write-Host "$(Show-Code845 $card)  $($view834.project)  $($view834.title)"
     Write-Host $view834.thread
     Write-Host $view834.notice -ForegroundColor Yellow
     Write-Host $view834.folder
@@ -328,7 +332,11 @@ while([IO.Directory]::Exists($Session) -and ![IO.File]::Exists((Join-Path $Sessi
    'F'{$req.op='changes';Show-Message81 (((Request-Office81 $req).diff|ForEach-Object {$_.file;"$($_.plus) 新增，$($_.minus) 移除";$_.lines}) -join "`n")}
    'C'{
     $ids=(Read-Host '請輸入兩張以上待驗收或已完成的原卡號，用空格分隔') -split '\s+'
-    $targets=@($state.past|Where-Object {$_.id -in $ids}|Select-Object id,rev,key)
+    $targets=@(foreach($entry in $ids){
+     $matches845=@($state.past|Where-Object {(Show-Code845 $_) -eq $entry})
+     if($matches845.Count -ne 1){throw '票號重複或不存在，請在圖形版選取原票。'}
+     $matches845[0]|Select-Object id,rev,key
+    })
     if($targets.Count -ne $ids.Count -or $targets.Count -lt 2){throw '請先核對原票。'}
     $focus=Read-Host '審查重點'
     if($focus -and (Read-Host '啟動獨立唯讀審查會使用模型額度，輸入 Y 繼續') -eq 'Y'){
@@ -341,7 +349,7 @@ while([IO.Directory]::Exists($Session) -and ![IO.File]::Exists((Join-Path $Sessi
      if(![IO.Directory]::Exists($Session)){return}
      Clear-Host
      Show-Strip81 ([pscustomobject]@{cue=@{stage=$event.scene;at=Get-Time81}}) $frame
-     Write-Host "$($card.id)   回放紀錄　·　按任意鍵返回"
+     Write-Host "$(Show-Code845 $card)   回放紀錄　·　按任意鍵返回"
      Write-Host "$($event.by)　$($event.text)";$frame++
      for($tick=0;$tick -lt 20 -and ![Console]::KeyAvailable;$tick++){Start-Sleep -Milliseconds 90}
      if([Console]::KeyAvailable){$null=[Console]::ReadKey($true);break}
@@ -351,7 +359,7 @@ while([IO.Directory]::Exists($Session) -and ![IO.File]::Exists((Join-Path $Sessi
    'UpArrow'{$index=[math]::Max(0,$index-1)}
    'DownArrow'{$index++}
    'D'{Show-Message81 "$($state.manager)`n$($state.tasks)`n$($card.project) $($card.scope)"}
-   'G'{Show-Message81 (($rows|Select-Object -First 3|ForEach-Object {"$($_.id) $($_.title) $($_.summary)"}) -join "`n")}
+   'G'{Show-Message81 (($rows|Select-Object -First 3|ForEach-Object {"$(Show-Code845 $_) $($_.title) $($_.summary)"}) -join "`n")}
    'S'{Show-Message81 (Request-Office81 @{op='brief';view='today'}).text}
    'B'{Show-Message81 "工單用量 $($state.bill.total)　經理 $($state.bill.manager)"}
    'W'{$null=Request-Office81 @{op='width';value=[int](Read-Host '寬度 27 32 35 40')}}
@@ -379,12 +387,12 @@ while([IO.Directory]::Exists($Session) -and ![IO.File]::Exists((Join-Path $Sessi
     if(!$card.canReply){Show-Message81 '此工單沒有待答問題。';continue}
     Write-Host ($card.question -replace '[\x00-\x09\x0b-\x1f\x7f]',' ') -ForegroundColor Yellow
     $req.op='reply';$req.value=Read-Host '回覆經理';if($req.value){$null=Request-Office81 $req}}
-   'Delete'{$req.op='drop';$req.confirm=Read-Host "只移除 $($card.id) $($card.title)，輸入卡號";$null=Request-Office81 $req}
+   'Delete'{$req.op='drop';$req.confirm=Read-Host "只移除 $(Show-Code845 $card) $($card.title)，輸入票號";if($req.confirm -cne (Show-Code845 $card)){throw '票號不符。' };$req.confirm=$card.id;$null=Request-Office81 $req}
    'X'{
     if(!$card.recycleOK -or !$card.thread -or $card.thread.Length -lt 6){Show-Message81 '請先確認工單已完成或取消，並有原對話。';continue}
-    Write-Host "移除對話與工單 $($card.id)  $($card.title)`n$($card.thread)"
+    Write-Host "移除對話與工單 $(Show-Code845 $card)  $($card.title)`n$($card.thread)"
     if((Read-Host '確認已關閉對話，輸入 DELETE') -ceq 'DELETE'){
-     $req.op='recycle';$req.closed=$true;$req.confirm=$card.thread;$req.pin=Read-Host "請手動輸入 $($card.id) 的對話 ID 末六碼（$($card.thread.Substring($card.thread.Length-6))）"
+     $req.op='recycle';$req.closed=$true;$req.confirm=$card.thread;$req.pin=Read-Host "請手動輸入 $(Show-Code845 $card) 的對話 ID 末六碼（$($card.thread.Substring($card.thread.Length-6))）"
      Show-Message81 (Request-Office81 $req).message
     }
    }
