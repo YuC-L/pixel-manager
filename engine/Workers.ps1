@@ -77,12 +77,9 @@ function Get-McpArgs81($Role,$Box){
 }
 function Get-ModelArgs81($Choice){
  Test-Model81 $Choice.model $Choice.effort
+ $level=Get-EffectiveLevelPreview $Choice
  if($Choice.model){'--model';$Choice.model}
- if($vendor -in 'codex','claude' -and $b.economy843 -and $Choice.effort -notin 'none','minimal','low'){
-  if($vendor -eq 'codex'){'-c';'model_reasoning_effort="medium"'}else{'--effort';'medium'}
-  return
- }
- if($Choice.effort){if($vendor -eq 'codex'){'-c';('model_reasoning_effort="'+$Choice.effort+'"')}else{'--effort';$Choice.effort}}
+ if($level){if($vendor -eq 'codex'){'-c';('model_reasoning_effort="'+$level+'"')}else{'--effort';$level}}
 }
 function Get-WorkPrompt81($T){
  if($vendor -eq 'antigravity' -and $T.edit){
@@ -142,7 +139,7 @@ function Start-Call81($T,$Turn){
  if($T){
   $ident=$T.id;$cwd=$T.cwd;$thread=$T.thread;$role=if($T.edit){'edit'}else{'read'}
   $prompt=Get-WorkPrompt81 $T
-  $T.usedModel=$choice.model;$T.usedEffort=if($vendor -in 'codex','claude' -and $b.economy843 -and $choice.effort -notin 'none','minimal','low'){'medium'}else{$choice.effort}
+  $T.usedModel=$choice.model;$T.usedEffort=Get-EffectiveLevelPreview $choice
  }else{
   $role='manager';$cwd=$work;$thread=$managerId;$notice=$Turn.notice
   if($Turn.side83){$ident='relay';$thread=$Turn.sid83}

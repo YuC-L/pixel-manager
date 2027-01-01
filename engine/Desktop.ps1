@@ -81,7 +81,7 @@ function Invoke-Server81($Operation,$Card,$Kind='chat',$Plan=$null){
   throw "Codex $Method 本機服務未回應，請關閉預覽並核對原對話。請勿連續重試。"
  }
  try{
-  $params834=@{clientInfo=@{name='pixel_board';title='Pixel Manager';version='8.4.5'}}
+  $params834=@{clientInfo=@{name='pixel_board';title='Pixel Manager';version='8.4.6'}}
   if($Operation -ne 'catalog'){$params834.capabilities=@{experimentalApi=$true}}
   $init=Call-Server81 1 'initialize' $params834
   Write-Input81 $pr '{"method":"initialized"}'
@@ -90,11 +90,13 @@ function Invoke-Server81($Operation,$Card,$Kind='chat',$Plan=$null){
    for($i=2;$i -le 12;$i++){
     $fields=@{limit=50;includeHidden=$false};if($cursor){$fields.cursor=$cursor}
     $page=Call-Server81 $i 'model/list' $fields
+    if($page.data -isnot [array]){throw '無法核對 Codex 模型清單。'}
     foreach($m in $page.data){
      if($m.hidden -or !$m.model){continue}
      [pscustomobject]@{model=$m.model;efforts=@($m.supportedReasoningEfforts|ForEach-Object {$_.reasoningEffort}|Where-Object {$_})}
     }
     $cursor=$page.nextCursor;if(!$cursor){break}
+    if($i -eq 12){throw '模型清單尚未完整載入。'}
    }
    return
   }
@@ -184,7 +186,26 @@ function Invoke-Server81($Operation,$Card,$Kind='chat',$Plan=$null){
    $plain843=([string]$Card.checkRollout834) -replace '\.zst$',''
    if([IO.File]::Exists($plain843) -or [IO.File]::Exists($plain843+'.zst')){throw '仍可見本機紀錄，請稍後接續核對。'}
   }
-  if($managerOp845){return 'verified845'}
+  if($managerOp845){
+   # Acknowledgement and failed read precede index checks. A later retry must be verify-only.
+   $pageId=100
+   foreach($flag in $false,$true){
+    $cursor=$null
+    do{
+     $query=@{limit=100;archived=$flag;modelProviders=@();sourceKinds=@('cli','exec','vscode','appServer','unknown');useStateDbOnly=$true}
+     if($cursor){$query.cursor=$cursor}
+     $part=Call-Server81 $pageId 'thread/list' $query
+     $pageId++
+     if($part.data -isnot [array]){throw '已收到刪除回覆，索引待核對。請只按「核對刪除結果」。'}
+     foreach($entry in $part.data){
+      if(!$entry.id -or $entry.id -eq $Card.thread){throw '已收到刪除回覆，Codex 索引尚未同步。關閉並重開桌面版後，只按「核對刪除結果」。'}
+     }
+     $cursor=$part.nextCursor
+     if($cursor -and $pageId -ge 122){throw '索引過大，尚未確認。已保留刪除回覆。'}
+    }while($cursor)
+   }
+   return 'verified845'
+  }
   $Card.deletePending834=$false
   Save-Board81
   return 'Codex 已確認永久刪除，並已核對原 ID 無法讀取。'
@@ -230,11 +251,104 @@ function Get-AgyCatalog841 {
   $probe.Dispose()
  }
 }
-function Get-Catalog81{
+# Validate the exact pair advertised by the same provider. Never forward a raw catalog, account or transcript to the board.
+function Test-CatalogNamePreview($Value){
+ $Value -is [string] -and $Value -cmatch '^[A-Za-z0-9][A-Za-z0-9._:/@+\[\]-]{0,126}\z'
+}
+function Test-CatalogLevelPreview($Value){
+ $Value -is [string] -and $Value -cmatch '^[A-Za-z0-9][A-Za-z0-9._+-]{0,47}\z'
+}
+function ConvertFrom-ClaudeListPreview($Records){
+ if($Records -isnot [array]){throw 'Claude Code 未提供模型清單。'}
+ foreach($row in $Records){
+  if($row.hidden -or $row.value -ceq 'default'){continue}
+  $levels=@()
+  if($row.supportsEffort -ne $false -and $row.supportedEffortLevels -is [array]){
+   $levels=@($row.supportedEffortLevels)
+  }
+  [pscustomobject]@{model=$row.value;efforts=$levels}
+ }
+}
+function Read-ClaudeCatalogPreview {
+ # The SDK initialization handshake has no user message and no resumable conversation.
+ # Only an initialization control response for this nonce is accepted. No text scraping.
+ $nonce=New-Id81
+ $argv=@('--print','--input-format','stream-json','--output-format','stream-json','--verbose','--no-session-persistence','--safe-mode','--strict-mcp-config','--tools','','--max-turns','1')
+ $proc=Start-Process81 $cli $argv $work
+ try{
+  $drain=$proc.StandardError.BaseStream.CopyToAsync([IO.Stream]::Null)
+  $watch=[Diagnostics.Stopwatch]::StartNew()
+  Write-Input81 $proc (ConvertTo-Text81 @{type='control_request';request_id=$nonce;request=@{subtype='initialize'}})
+  $proc.StandardInput.Close()
+  for($i=0;$i -lt 80;$i++){
+   $ms=7000-$watch.ElapsedMilliseconds
+   if($ms -lt 1){break}
+   $read=$proc.StandardOutput.ReadLineAsync()
+   if(!$read.Wait([int]$ms)){break}
+   $line=$read.Result
+   if($null -eq $line -or $line.Length -gt 2097152){break}
+   if(!$line.Trim()){continue}
+   $obj=ConvertFrom-Json -InputObject $line -ErrorAction Stop
+   if($obj.type -cne 'control_response' -or $obj.response.request_id -cne $nonce){continue}
+   if($obj.response.subtype -cne 'success'){break}
+   ConvertFrom-ClaudeListPreview $obj.response.response.models
+   return
+  }
+  throw 'Claude Code 未傳回相符的初始化清單。'
+ }finally{
+  try{if(!$proc.HasExited -and !$proc.WaitForExit(350)){$proc.Kill()}}catch{}
+  $proc.Dispose()
+ }
+}
+function Get-Catalog81 {
  if($vendor -eq 'antigravity'){return Get-AgyCatalog841}
- if($vendor -eq 'claude'){
-  foreach($name in 'sonnet','opus','haiku'){[pscustomobject]@{model=$name;efforts=@('low','medium','high','xhigh','max')}}
- }else{Invoke-Server81 'catalog' $null}
+ if($vendor -eq 'claude'){$raw=@(Read-ClaudeCatalogPreview)}
+ elseif($vendor -eq 'codex'){$raw=@(Invoke-Server81 'catalog' $null)}
+ else{throw '不明的 CLI。'}
+ $seen=@{}
+ $result=@(foreach($row in $raw){
+  if(!(Test-CatalogNamePreview $row.model) -or $row.efforts -isnot [array]){continue}
+  if($seen.ContainsKey($row.model)){throw 'CLI 模型識別碼重複，無法確認推理強度。'}
+  $seen[$row.model]=$true
+  $levels=@()
+  foreach($e in $row.efforts){
+   if((Test-CatalogLevelPreview $e) -and $levels -cnotcontains $e){$levels+=$e}
+  }
+  [pscustomobject]@{model=$row.model;efforts=$levels}
+ })
+ if(!$result.Count){throw 'CLI 沒有傳回可核對的模型。'}
+ $result
+}
+function Update-CatalogPreview {
+ $script:catalog=@()
+ $script:catalogProviderPreview=''
+ $script:catalogTickPreview=0L
+ try{
+  $items=@(Get-Catalog81)
+  if(!$items.Count){throw 'No models'}
+  $script:catalog=$items
+  $script:catalogProviderPreview=$vendor
+  $script:catalogTickPreview=Get-Time81
+ }catch{
+  throw '無法取得目前 CLI 的模型清單。請核對 CLI 版本與登入，再重新開啟模型選單。未變更設定。'
+ }
+}
+function Confirm-PairPreview($Model,$Effort){
+ if(!(Test-CatalogNamePreview $Model) -or ($null -ne $Effort -and ($Effort -isnot [string] -or ($Effort.Length -and !(Test-CatalogLevelPreview $Effort))))){throw '模型或推理強度格式不符。'}
+ $age=(Get-Time81)-$script:catalogTickPreview
+ if(!$script:catalog.Count -or $script:catalogProviderPreview -cne $vendor -or $age -lt 0 -or $age -ge 120000){Update-CatalogPreview}
+ $m=@($script:catalog|Where-Object {$_.model -ceq $Model})
+ if($m.Count -ne 1 -or ($Effort -and $m[0].efforts -cnotcontains $Effort)){throw '目前 CLI 沒有列出這個模型與強度組合。請重開選單核對。'}
+}
+function Get-EffectiveLevelPreview($Choice){
+ if($vendor -in 'codex','claude' -and $b.economy843 -and $Choice.effort -notin 'none','minimal','low'){
+  if($Choice.model){
+   try{Confirm-PairPreview $Choice.model 'medium'}
+   catch{throw '節省額度需要模型支援 medium，請重新選擇或關閉節省額度。'}
+  }
+  return 'medium'
+ }
+ return [string]$Choice.effort
 }
 function Assert-Chat81($T,[switch]$Inspect){
  if(($T.cleared834 -and !$Inspect) -or $T.thread -isnot [string]){throw '無法核對原對話，請先檢查看板。'}

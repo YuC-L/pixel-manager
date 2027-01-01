@@ -180,7 +180,7 @@ function Invoke-History845($R){
  }
  $b.managers843=@($b.managers843|Where-Object id -ne $rec.id)
  Save-Board81
- @{message=if($vendor -eq 'codex'){'Codex 已確認刪除經理原對話。'}else{'Claude 經理原對話已移至本機回收資料夾。'}}
+ @{message=if($vendor -eq 'codex'){'已確認本機原對話與索引移除。桌面側欄須另行核對，若仍有標題，請完整退出 Codex 再開啟。'}else{'Claude 經理原對話已移至本機回收資料夾。'}}
 }
 
 function Assert-Activity845($Card){

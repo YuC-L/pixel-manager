@@ -9,7 +9,7 @@ function Get-Percent82 {
  return $null
 }
 function Get-Name82 {
- foreach($x in $args){if($x -is [string] -and $x -match '^[\w .:/()+_-]{1,88}$'){return $x.Trim()}}
+ foreach($x in $args){if($x -is [string] -and $x -match '^[\w .:/()@+_\[\]-]{1,127}\z'){return $x.Trim()}}
  return ''
 }
 # Only accept a level string. Status providers also use objects such as {level:"high"}.
@@ -19,7 +19,7 @@ function Get-Effort834 {
   $level=if($item -is [string]){$item}else{$item.level}
   if($level -isnot [string]){continue}
   $level=$level.Trim()
-  if($level -match '^[a-zA-Z][a-zA-Z0-9 _+-]{0,23}\z' -and $level -notin 'null','unknown','undefined','unavailable'){return $level}
+  if($level -match '^[a-zA-Z0-9][a-zA-Z0-9 ._+-]{0,47}\z' -and $level -notin 'null','unknown','undefined','unavailable'){return $level}
  }
  return ''
 }

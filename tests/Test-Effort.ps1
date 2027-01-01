@@ -23,11 +23,15 @@ try {
  $sid=[guid]::NewGuid().ToString()
  $b=[pscustomobject]@{models=[pscustomobject]@{manager=[pscustomobject]@{model='gpt-6.3-astra';effort='high'};worker=[pscustomobject]@{model='gpt-5.4';effort='xhigh'}}}
  $script:catalog=@([pscustomobject]@{model='gpt-6.3-astra';efforts=@('low','medium','high','xhigh')})
+ $script:catalogTickPreview=Get-Time81
+ $script:catalogProviderPreview=$vendor
  function Refresh{$script:meterCache82=$null;$script:logCache82=$null;Get-Meter82}
  function CodexPacket($model,$id,$usage=$null){
   $ctx=[pscustomobject]@{thread=@{model=$model;id=$id;usage=$usage};account=@{rate_limits=@(@{limit_id='codex';primary_limit=@{window_minutes=300;used_percent=0};secondary_limit=@{window_minutes=10080;used_percent=6}})}}
   Get-CodexMeter82 $ctx
  }
+ Expect (Get-Name82 'opus[1m]') 'opus[1m]' 'model identifier with context suffix'
+ Expect (Get-Name82 'bad<script>') '' 'reject invalid model identifier'
  $m=Refresh;Expect $m.effortSource 'missing' 'No selected value before launch'
  $params=@(Get-Launch82 $nativeDir)
  Expect ($params -contains 'model_reasoning_effort="high"') $true 'actual launch argument unchanged'

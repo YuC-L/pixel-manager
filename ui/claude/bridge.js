@@ -11,11 +11,11 @@ const hash841=location.hash.replace(/^#agy-/,'#')
 const $=s=>document.querySelector(s),embedded=desktop?query841.get('mode')!=='chat':hash841.startsWith('#term-'),token=desktop?'':hash841.slice(embedded?6:1)
 if(agy841){
  document.documentElement.classList.add('agy841')
- document.title='Antigravity Pixel Manager 8.4.5'
+ document.title='Antigravity Pixel Manager 8.4.6'
  const brand=$('.brand')
  for(const n of brand.childNodes)if(n.nodeType===3)n.textContent=n.textContent.replace('Claude','Antigravity')
  $('#left strong').textContent='Antigravity CLI'
- $('#miniBar strong').textContent='Antigravity 8.4.5'
+ $('#miniBar strong').textContent='Antigravity 8.4.6'
 }
 if(!desktop&&!/^[0-9a-f]{64}$/.test(token)){
  document.body.textContent='找不到工作階段，請回 PowerShell 啟動經理。'
@@ -119,7 +119,7 @@ async function clipPut841(host,text){
 async function clipAction841(host,copy){
  if(!clipReady841(host))return
  const serial=++clipSerial841
- const selection=copy?host.term.getSelection():undefined
+ const selection=copy?(selected846()||host.term.getSelection()):undefined
  if(copy&&!selection){showError('請先反白文字。全螢幕模式可按住 Shift 拖曳選取。');return}
  try{
   if(copy){
@@ -191,11 +191,19 @@ function installClipboard841(host){
   b.onclick=e=>{if(e.isTrusted)clipAction841(clipActive841(),copy)}
   buttons.append(b)
  }
+ if(enabled843){
+  const fold=item('button','摺疊指令','clipBtn841')
+  fold.type='button';fold.title='閱讀最近的終端輸出，按指令查看原文'
+  fold.setAttribute('aria-pressed','false')
+  fold.onclick=()=>toggleReader846(fold)
+  buttons.append(fold)
+ }
  $('#connection').before(buttons)
 }
 
 function mountRail834(host){
  installClipboard841(host)
+ watchTerminal846(host)
  const term=host.term,root=host.root83
  const rail=item('div','','rail834'),thumb=item('span','','thumb834')
  const id='screen834-'+(++screen834)
@@ -613,10 +621,121 @@ const track843=!agy841
 let draft843=false,submitting843=0,preview843=null
 function inputState843(data){
  if(!track843||typeof data!=='string'||!data)return
+ closeReader846()
  if(data==='\r'||data==='\n'){draft843=false;submitting843=Date.now()+1450;return}
  if(['\x03','\x15'].includes(data)){draft843=false;return}
  if(!data.startsWith('\x1b')&&/[^\x00-\x1f\x7f]/u.test(data)||data.startsWith('\x1b[200~'))draft843=true
 }
+// Only status flags cross the bridge. A line in scrollback, a bare prompt or
+// a completed command is not sufficient evidence of an idle manager.
+function watchTerminal846(host){
+ if(!enabled843)return
+ const t=host.term
+ const check=()=>{
+  if(reader846?.term===t)closeReader846()
+ }
+ t.onResize(check)
+ t.onScroll(check)
+ t.buffer.onBufferChange?.(check)
+ t.onWriteParsed?.(()=>{
+  if(reader846?.term===t&&(!canRead846(t)||reader846.row!==t.buffer.active.baseY+t.buffer.active.cursorY))closeReader846()
+ })
+}
+function ended846(term){
+ const b=term.buffer.active, row=b.baseY+b.cursorY, line=b.getLine(row)
+ if(!line||line.isWrapped||b.getLine(row+1)?.isWrapped)return false
+ const text=line.translateToString(true),prompt=/^ {0,4}[›»❯>](?= |$)/u.exec(text)
+ if(!prompt||b.cursorX!==prompt[0].length+1)return false
+ const rest=text.slice(b.cursorX)
+ if(rest){
+  for(let i=b.cursorX;i<term.cols;i++){
+   const cell=line.getCell(i)
+   if(cell?.getChars()?.trim()&&!cell.isDim())return false
+  }
+ }
+ // Examine only the nearest non-divider line immediately above this composer.
+ for(let i=row-1;i>=Math.max(0,row-6);i--){
+  const s=b.getLine(i)?.translateToString(true).trim()
+  if(!s||/^[─━-]+$/.test(s))continue
+  return /^(?:[✻✶✳✽✢·*]\s*)?Worked for (?:<?\d+(?:\.\d+)?[hms]\s*){1,3}(?:[•·]\s*(?:done\b\s*)?(?:(?:上午|下午)\s*)?\d{1,2}:\d{2}(?:\s*[AP]M)?)?$/iu.test(s)
+ }
+ return false
+}
+
+// An opt-in, read-only view above the real composer. Keep xterm, its cursor,
+// selections and scrollback intact. Never parse arbitrary tool output as HTML.
+let reader846=null
+function closeReader846(){
+ if(!reader846)return
+ const {view,button}=reader846
+ reader846=null;view.remove()
+ button.textContent='摺疊指令';button.setAttribute('aria-pressed','false')
+}
+function canRead846(term){
+ const b=term.buffer.active
+ return !swap83&&terminal?.term===term&&b.viewportY===b.baseY&&screenState843()==='ready'&&
+  /^\s*[›»❯>](?:\s|$)/u.test(b.getLine(b.baseY+b.cursorY)?.translateToString(true)||'')
+}
+function foldRows846(view,lines){
+ const start=/^\s*(?:[•●⏺]\s+)?Called(?:\s|$)|^\s*[●⏺]\s+(?:Read|Edit|Write|Bash|Grep|Glob|Task|Agent|WebFetch|WebSearch|ToolSearch|PowerShell|mcp__[\w.-]+|[\w.-]+ \(MCP\))\s*\(/u
+ // Keep warnings and requests visible. A normal ticket result such as
+ // "無待確認事項" or "已確認" is not a request for permission.
+ const alert=/\b(?:errors?|fail(?:ed|ure)?|denied|permission|approval|confirm|warning|exception|interrupt(?:ed)?)\b|錯誤|失敗|拒絕|授權|允許|警告|請.{0,6}確認|是否.{0,6}確認|(?:^|\s)[✗✘⚠]/iu
+ const invocation=/^\s*(?:[•●⏺]\s*)?(?:Called\s+)?(?:[└⎿]\s*)?[\w.-]+\s*\(/u
+ let n=0,plain=[]
+ const flush=()=>{if(plain.length){view.append(item('div',plain.join('\n')));plain=[]}}
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i]
+  if(!start.test(line)||(alert.test(line)&&!invocation.test(line))){plain.push(line);continue}
+  const block=[line]
+  while(i+1<lines.length){
+   const s=lines[i+1]
+   const splitCall=block.length===1&&/Called\s*$/u.test(line)&&invocation.test(s)
+   if(!s.trim()||start.test(s)||(!splitCall&&alert.test(s))||/^\s*(?:[•●⏺›»❯>]|Worked for\b)/u.test(s))break
+   if(!/^(?:\s*[└⎿]|\s+\+\d+ lines?\b|\s{3,}(?:[{}[\]"]|[\w.-]+\(|[,.…])|\s{4,}\S)/u.test(s))break
+   block.push(s);i++
+  }
+  const name=block.join(' ').replace(/^\s*(?:[•●⏺]\s*)?(?:Called\b\s*)?(?:[└⎿]\s*)?/u,'').match(/^[\w.-]+(?=\s*\()/)?.[0]
+  if(!name){plain.push(...block);continue}
+  flush()
+  const group=item('details','')
+  group.append(item('summary','指令　'+name.slice(0,80)+'　·　'+block.length+' 行'),item('div',block.join('\n')))
+  view.append(group);n++
+ }
+ flush()
+ return n
+}
+function toggleReader846(button){
+ if(reader846){closeReader846();terminal?.term.focus();return}
+ const term=terminal?.term, box=term?.element.querySelector('.xterm-screen')
+ if(!box||!canRead846(term)){showError('請先回到終端底部，等經理回覆完成並顯示輸入提示。');return}
+ const b=term.buffer.active,end=b.baseY+b.cursorY,lines=[]
+ const screen=box.getBoundingClientRect(),top=shell.getBoundingClientRect().top
+ const height=Math.floor(screen.top-top+screen.height*b.cursorY/term.rows)-8
+ if(height<75){showError('目前沒有足夠空間顯示指令。');return}
+ const first=Math.max(0,end-1000)
+ for(let i=first;i<end;i++){
+  const row=b.getLine(i)
+  if(!row)continue
+  if(row.isWrapped&&lines.length)lines[lines.length-1]+=row.translateToString(true)
+  else lines.push(row.translateToString(true))
+ }
+ const view=item('section','','reader846')
+ view.setAttribute('aria-label','終端指令閱讀模式')
+ view.style.height=height+'px'
+ view.tabIndex=0
+ if(first)view.append(item('small','顯示最近 1,000 列。回到原文可查看更早內容。'))
+ if(!foldRows846(view,lines)){showError('目前可讀取的終端紀錄內沒有可摺疊的指令。');return}
+ view.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){closeReader846();term.focus()}}
+ reader846={term,view,button,row:end}
+ shell.append(view);view.scrollTop=view.scrollHeight
+ button.textContent='回到原文';button.setAttribute('aria-pressed','true')
+}
+function selected846(){
+ const sel=window.getSelection()
+ return reader846&&sel?.rangeCount&&reader846.view.contains(sel.anchorNode)&&reader846.view.contains(sel.focusNode)?sel.toString():''
+}
+
 function screenState843(){
  if(!embedded)return input.value.trim()?'draft':'ready'
  if(!terminal||halted||clientError||queued||pending?.keys)return 'blocked'
@@ -640,7 +759,10 @@ function screenState843(){
 }
 function pollArgs843(){
  if(!track843)return {}
- return {screen843:screenState843(),page843:page,hold843:!!document.querySelector('dialog[open]')||!!swap83,preview843:!!preview843}
+ const screen843=screenState843()
+ const done=embedded&&screen843==='ready'&&!swap83&&ended846(terminal.term)
+ if(reader846&&(!canRead846(reader846.term)||gone))closeReader846()
+ return {screen843,ended846:done,page843:page,hold843:!!document.querySelector('dialog[open]')||!!swap83,preview843:!!preview843}
 }
 function renderState843(m){
  if(!track843||!m)return
@@ -649,11 +771,16 @@ function renderState843(m){
  const node=$('#connection'),count=cache?.inboxCount||0
  const inbox=count?'待讀 '+count+'　':''
  const hint=count?(m.delivery843==='manual'?'請說「讀取看板」':m.delivery843==='sent'?'已提醒經理':'等候自動讀取'):''
- const label=inbox+(m.busyReason843||hint||(m.busy?'經理處理中':'經理閒置'))
+ const stale=m.busyReason843==='經理狀態待同步'
+ const age=m.lastPreview>0?Math.max(0,Math.floor((m.at-m.lastPreview)/1000)):null
+ const state=m.busyReason843||hint||(m.busy?'經理處理中':'經理閒置')
+ const side=[cache?.ask?'待你回答 '+cache.ask:'',cache?.qa?'審查 '+cache.qa:''].filter(Boolean)
+ const label=inbox+state+(stale&&age!==null?' · 距更新 '+age+' 秒':side.length?' · '+side.join(' · '):'')
+ node.dataset.phase=stale?'sync':m.busy||count?'busy':'idle'
  if(node.textContent!==label)node.textContent=label
  node.classList.toggle('pending814',!!count)
  node.style.cssText='max-width:50%;overflow:hidden;text-overflow:ellipsis;display:block;white-space:nowrap'
- node.title=[label,m.inbox843,hint].filter(Boolean).join(' · ')
+ node.title=[label,m.activityPreview,age!==null?'最近紀錄距今 '+age+' 秒':'',m.inbox843,hint].filter(Boolean).join(' · ')
 }
 async function poll(){
  if(gone)return
@@ -792,8 +919,8 @@ function quickRemove844(t,op){
  settings834.showModal()
 }
 
-async function run(op){
- const t=selected(),key=t?ref(t):{}
+async function run(op,card846){
+ const t=arguments.length>1?card846:selected(),key=t?ref(t):{}
  if(op==='round'){
   const round=cache.round
   const empty=enabled843&&cache.active.length===0&&cache.past.length===0&&!cache.pastTotal
@@ -900,7 +1027,7 @@ async function mini(on){
   try{
    pip=await documentPictureInPicture.requestWindow({width:462,height:370})
    const w=pip,doc=w.document
-   doc.title='Pixel Manager 8.4.5'
+   doc.title='Pixel Manager 8.4.6'
    doc.body.style.cssText='margin:0;background:#0c151f;color:#e7f1ff;font:15px system-ui;text-align:center'
    const cv=doc.createElement('canvas'),ctx=cv.getContext('2d'),badge=doc.createElement('p'),back=doc.createElement('button')
    cv.style.cssText='display:block;width:100%;height:calc(100vh - 96px);object-fit:contain'
@@ -943,10 +1070,15 @@ window.PM81={
    return
   }
   if(m.type!=='call')return
-  const record843=enabled843&&['read','docs'].includes(m.op)&&$('#loading')
+  const record843=enabled843&&['detail','read','docs'].includes(m.op)&&$('#loading')
+  const card846=record843&&matchCard846(m)
   try{
    const data=await api(m)
-   if(record843?.isConnected&&Array.isArray(data.items))history843.set(record843,data.items)
+   if(m.op==='catalog'&&enabled843)catalogPreview=data
+   if(record843?.isConnected&&Array.isArray(data.items)){
+    if(m.op!=='detail')history843.set(record843,data.items)
+    if(card846)detail846.set(record843,card846)
+   }
    if(m.op==='trail')for(const x of data.rows)x.at=new Date(x.at).toISOString()
    send({type:'result',req:m.req,data});ver=-1
   }catch(e){send({type:'result',req:m.req,error:e.message})}
@@ -963,6 +1095,48 @@ dash82.innerHTML='<div class="meta82"><span class="modelIcon82">'+icon82('m12 2 
 // Ticket reports are untrusted. Use only text nodes and a small fixed set of
 // elements. No HTML, URL resolution, network loads or executable attributes.
 const history843=new WeakMap()
+// Bind the exact ticket that supplied this detail. Neither its label nor its
+// position is unique across history, and the classic list may have another selection.
+const detail846=new WeakMap()
+function matchCard846(key){
+ if(!cache||!key?.id||!key.key||key.rev==null)return
+ const rows=[...cache.active,...cache.past].filter(t=>t.id===key.id&&t.key===key.key&&t.rev===key.rev)
+ if(rows.length===1)return rows[0]
+}
+function cardTools846(modal,t){
+ if(!t||modal.querySelector('.cardTools846'))return
+ const row=item('section','','cardTools846')
+ row.setAttribute('aria-label','工單操作')
+ const more=item('details','','remove846'),danger=item('div')
+ more.append(item('summary','清理選項'),danger)
+ function add(target,label,op){
+  const button=btn(label,async()=>{
+   const current=matchCard846(t)
+   if(!current||current.ref!==t.ref||current.thread!==t.thread){
+    row.replaceChildren(item('small','工單已更新，請關閉後重新開啟詳情。'));return
+   }
+   $('#modal').close();$('#right').focus()
+   if(op==='inspect')return cleanupDialog843(current)
+   if(op==='purge')return purge834(current)
+   return run(op,current)
+  })
+  button.dataset.cardAction=op;target.append(button)
+ }
+ if(!t.clearing){
+  if(t.resumeOK){add(row,'桌面開啟','desktop');add(row,'續談指令','resumeText')}
+  add(row,'匯出文件','export');add(row,'路徑','paths')
+  if(['done','cancelled'].includes(t.state)&&t.check!=='running'){
+   add(row,t.archived?'還原':'封存','archive')
+   add(danger,'只移卡','drop')
+  }
+  if(t.purgeOK)add(row,'核對原對話','inspect')
+ }
+ if(t.recycleOK)add(danger,'刪對話與卡','recycle')
+ if(t.purgeOK)add(danger,t.clearing?'接續清理':'刪對話、卡與文件','purge')
+ if(danger.childElementCount)row.append(more)
+ if(row.childElementCount)modal.prepend(row)
+}
+
 function plain843(source){
  return source.trim().replace(/\n(?:[ \t]*\n)+/g,'\n').replace(/^ {0,3}#{1,6}[ \t]+/gm,'').replace(/\*\*([^*\n]+)\*\*|`([^`\n]+)`/g,(_,a,b)=>a||b)
 }
@@ -1068,6 +1242,7 @@ function enhanceBoard843(){
  new MutationObserver(records=>{
   if(!modal.querySelector('#reader,#moreinfo,#answer,#respond'))return
   for(const rec of records)for(const n of rec.removedNodes){
+   cardTools846(modal,detail846.get(n))
    const items=history843.get(n)
    if(!items||!modal.querySelector('#moreinfo'))continue
    const actions=modal.querySelector(':scope > .actions')
@@ -1178,6 +1353,13 @@ function renderMeter82(v){
  eff.textContent='推理 '+(name||'未回報')+source
  eff.title=tip
  eff.setAttribute('aria-label',eff.textContent+'。'+tip)
+ if(enabled843){
+  let next=dash82.querySelector('.nextPreview')
+  if(!next){next=item('span','','nextPreview');eff.after(next)}
+  next.textContent='下次　'+savedPreview(v)
+  next.title='目前經理以 CLI 回報為準。下一次啟動經理將套用 '+savedPreview(v)
+  next.hidden=!v.nextPreview
+ }
  for(const {el,key,label} of gauges82){
   const n=v[key],ok=Number.isFinite(n)&&n>=0&&n<=100
   el.querySelector('b').textContent=ok?((key==='context'&&v.estimate?'≈':'')+n+'%'):'—'
@@ -1611,7 +1793,7 @@ function historyPanel845(options,prefs,claude){
    else{
     if(row.state==='valid'&&!(claude&&row.active))buttons.append(action82('桌面開啟',()=>execute('open',row)))
     if(!row.active){
-     buttons.append(action82('移出清單',()=>execute('hide',row)))
+     buttons.append(action82('僅移出本清單',()=>execute('hide',row)))
      if(row.state==='valid')buttons.append(action82(claude?'回收原對話':'刪除原對話',()=>execute('delete',row),'remove845'))
     }
     if(row.state==='unknown')section.append(item('small','無法確認本機對話內容，請核對帳號及工作目錄。'))
@@ -1635,7 +1817,7 @@ function historyPanel845(options,prefs,claude){
    if(action==='delete'){
     const preview=await call('preview',key)
     if(preview.id!==row.id||!preview.token)throw Error('對話已變更，請重新核對。')
-    const copy=claude?'本機紀錄將移至 Pixel Manager 回收區。雲端對話、專案與工單都會保留。':'將永久刪除這一筆 Codex 經理原對話，無法復原。專案、工單及派工文件會保留。'
+    const copy=claude?'本機紀錄將移至 Pixel Manager 回收區。雲端對話、專案與工單都會保留。':'將永久刪除這一筆 Codex 經理原對話，無法復原。保留專案、工單與派工文件。刪除後會核對本機紀錄和索引，桌面版側欄可能需要重開才會更新。'
     if(await choose845(claude?'回收經理原對話？':'刪除經理原對話？',copy,claude?'移至回收區':'永久刪除',{danger:true,sample:preview.title+'\n'+new Date(row.at).toLocaleString('zh-TW')+'\n'+row.id,check:'我已關閉原對話，並核對了這筆紀錄。'})){
      response=await call('delete',{...key,token:preview.token,closed:true})
     }
@@ -1740,14 +1922,14 @@ function modes834(){
  settings834.showModal()
  group.querySelector('input:checked').focus()
 }
-// Classic board only. Each confirmed row uses its own expiring preview and API call.
+// Both boards. Each confirmed row uses its own expiring preview and API call.
 function cleanupButtons843(menu,ops,t){
  if(!classicMode||!['codex','claude'].includes(cache?.vendor))return
  menu.append(btn('批次清理',()=>cleanupDialog843()))
  if(t?.purgeOK&&!t.clearing)ops.append(btn('核對原對話',()=>cleanupDialog843(t)))
 }
 async function cleanupDialog843(one,full=false){
- if(!classicMode||settings834.open||busy834||!['codex','claude'].includes(cache?.vendor))return
+ if(settings834.open||busy834||!['codex','claude'].includes(cache?.vendor))return
  const cards=one?[one]:[...cache.active,...cache.past].filter(t=>t.purgeOK)
  if(!cards.length)return info('目前沒有可以清理的卡片。請先完成工作或核對待答狀態。')
  origin834=document.activeElement
@@ -1756,6 +1938,9 @@ async function cleanupDialog843(one,full=false){
  progress.setAttribute('role','status')
  const close=action82('取消',()=>dlg.close()),next=action82('預覽清單',null,'primary82')
  const tokens=new Set(),plans=[],selected=new Set(),checks=[]
+ const reviews=cards.filter(t=>t.role===3||!!t.reviewOf)
+ const retained=()=>reviews.filter(t=>!selected.has(t)).length
+ const reviewHint=()=>!one&&retained()?'　另保留 '+retained()+' 張未勾選的審查票及其文件。':''
  abandon834=()=>{for(const token of tokens)api({op:'cancelPurge',token}).catch(()=>{})}
  top.append(item('strong',name))
  panel.append(progress,rows,foot);foot.append(close,item('span','','grow'),next)
@@ -1793,7 +1978,7 @@ async function cleanupDialog843(one,full=false){
     section.replaceChildren(section.firstChild,report)
    }
    current='';ver=-1;lock(false);next.hidden=true;close.textContent='關閉'
-   status(progress,'核對完成 '+ok+' 張。未完成 '+(selected.size-ok)+' 張，請查看各張結果。',ok!==selected.size)
+   status(progress,'核對完成 '+ok+' 張。未完成 '+(selected.size-ok)+' 張，請查看各張結果。'+reviewHint(),ok!==selected.size)
    close.focus({preventScroll:true});dlg.scrollTop=0
   }
  }
@@ -1825,7 +2010,7 @@ async function cleanupDialog843(one,full=false){
   }finally{
    lock(false);close.textContent=plans.length?'取消':'關閉'
    if(plans.length){
-    status(progress,'請於 5 分鐘內逐張核對。僅處理下方可確認的 '+plans.length+' 張，保留專案與匯出文件。')
+    status(progress,'請於 5 分鐘內逐張核對。僅處理下方可確認的 '+plans.length+' 張，保留專案與匯出文件。'+reviewHint())
     const n=plans.length
     const local=plans.every(x=>x.p.localOnly)
     const msg=(local?'已核對本機範圍，':'已關閉目標對話，')+'同意清理以上 '+n+' 張卡及 '+plans.reduce((v,x)=>v+x.p.files.length,0)+' 份派工文件'
@@ -1839,11 +2024,12 @@ async function cleanupDialog843(one,full=false){
  if(one){selected.add(one);dlg.showModal();return preview()}
  function select(){
   next.disabled=!selected.size||selected.size>20
-  status(progress,'已選 '+selected.size+' 張，最多 20 張。預覽並勾選確認後才會執行。失敗的項目不會自動重試。',selected.size>20)
+  status(progress,'已選 '+selected.size+' 張，最多 20 張。'+reviewHint()+' 預覽並勾選確認後才會執行。',selected.size>20)
  }
  for(const t of cards){
   const label=item('label',''),box=item('input',''),text=item('span',code845(t)+'　'+t.title)
   box.type='checkbox'
+  if(reviews.includes(t))text.prepend(item('b','獨立審查　','reviewTagPreview'))
   text.append(item('small',t.project+' · '+(t.clearing?'接續清理':t.label)+' · '+t.thread.slice(-6)))
   box.onchange=()=>{if(box.checked)selected.add(t);else selected.delete(t);select()}
   label.append(box,text);rows.append(label)
@@ -1876,7 +2062,7 @@ async function run84(action,version){
  const change=['defer','now','rollback'].includes(action)
  if(['now','rollback'].includes(action)){
   const rollback=action==='rollback'
-  if(!await choose845(rollback?'回復 Pixel Manager 版本':'更新 Pixel Manager','請先儲存尚未送出的文字，等工作完成，並關閉其他經理視窗。',rollback?'關閉經理並回復':'關閉經理並更新',{versions:[latest84?.current||'8.4.5',version],rollback,cancel:'稍後再說'}))return
+  if(!await choose845(rollback?'回復 Pixel Manager 版本':'更新 Pixel Manager','請先儲存尚未送出的文字，等工作完成，並關閉其他經理視窗。',rollback?'關閉經理並回復':'關閉經理並更新',{versions:[latest84?.current||'8.4.6',version],rollback,cancel:'稍後再說'}))return
   if(saving84)return
  }
  saving84=true;issue84='';panel84.setAttribute('aria-busy','true')
@@ -1896,7 +2082,7 @@ function open84(){
 }
 panel84.addEventListener('close',()=>{(origin84?.isConnected?origin84:$('#right')).focus()})
 function render84(){
- const d=latest84||{current:'8.4.5',status:'讀取中…',checking:true}
+ const d=latest84||{current:'8.4.6',status:'讀取中…',checking:true}
  const key=JSON.stringify([d,issue84])
  if(model84===key)return
  model84=key
@@ -1948,6 +2134,52 @@ function render84(){
 
 // Only while the existing board menu is up. No global first-level accelerators.
 const menu82=$('#modal'),content82=$('#modal .content')
+let catalogPreview=null
+function savedPreview(v){
+ const s=v?.nextPreview||{}
+ const ceiling=s.economy&&!['none','minimal','low','medium'].includes(s.effort)
+ return (s.model||'CLI 預設')+' · '+(s.effort||'模型預設')+(ceiling?' → medium（節省額度）':'')
+}
+function updateChoicePreview(){
+ const role=$('#role'),model=$('#model'),level=$('#effort'),help=$('#modelHelp'),save=$('#saveModel')
+ if(!catalogPreview||!role||!model||!level||!help||!save||help.dataset.pmPreview)return
+ help.dataset.pmPreview='true'
+ const notice=item('section','','choicePreview')
+ const info=item('div'),next=item('div'),advice=item('small')
+ notice.append(info,next,advice);help.before(notice)
+ const changed=new Set()
+ function update(){
+  const manager=role.value==='manager'
+  const current=catalogPreview.settings?.[role.value]
+  const list=catalogPreview.catalog||[]
+  const entry=list.find(x=>x.model===model.value)
+  const orig=list.find(x=>x.model===current?.model)
+  const missing=!!current?.model&&(!orig||!!current.effort&&!orig.efforts.includes(current.effort))
+  const live=meter82.effortSource==='turn'?'最近回合':meter82.effortSource==='launch'?'本次啟動值':'目前回報'
+  info.hidden=!manager
+  info.textContent=live+'　'+(meter82.model||'尚未回報')+' · '+(meter82.effort||'強度未回報')
+  const unsaved=changed.has(role.value)&&((current?.model||'')!==model.value||(current?.effort||'')!==level.value)
+  const chosen=unsaved?{model:model.value,effort:level.value}:current
+  next.textContent=(manager?'下次啟動':'下次執行')+'　'+savedPreview({nextPreview:{...chosen,economy:catalogPreview.economy}})+(unsaved?'　（尚未儲存）':'')
+  advice.textContent=catalogPreview.problem||(missing?'先前的選項已不在清單，請重新選擇。':entry&&!entry.efforts?.length?'CLI 未列出可選強度，沿用模型預設。':'清單來自這台電腦的 CLI。重開視窗即可重新取得。')
+  help.textContent=manager?'儲存後請重新啟動經理，這次對話維持原設定。':'儲存後，這個角色下次執行時才會套用。'
+  if(catalogPreview.economy&&!['low','minimal','none','medium'].includes(level.value))help.textContent+=' 已開啟節省額度，啟動時會套用 medium。'
+  const stale=missing&&!changed.has(role.value)
+  save.disabled=!!catalogPreview.problem||stale
+  let clear=$('#resetChoicePreview')
+  if(stale&&!catalogPreview.problem&&!clear){
+   clear=item('button','改用 CLI 預設','secondary');clear.type='button';clear.id='resetChoicePreview'
+   clear.onclick=()=>{model.value='';model.dispatchEvent(new Event('change'))}
+   notice.append(clear)
+  }
+  if(clear)clear.hidden=!stale||!!catalogPreview.problem
+ }
+ role.addEventListener('change',()=>{changed.clear();update()})
+ for(const x of [model,level])x.addEventListener('change',()=>{changed.add(role.value);update()})
+ update()
+}
+new MutationObserver(updateChoicePreview).observe(content82,{childList:true})
+
 menu82.addEventListener('close',()=>{
  if(menu82.open||!content82.querySelector('.group82'))return
  discard82(content82)
@@ -1972,6 +2204,15 @@ new MutationObserver(()=>{
  const updates=action82('系統更新',()=>{menu82.close();$('#right').focus();open84()},'mode834')
  updates.append(item('span',latest84?.available?'新版本 '+latest84.version:'GitHub Releases'))
  keyTag82(updates,'9');(agy841?grid:mode).after(updates)
+ if(enabled843){
+  const tools=item('div','','actionsPreview')
+  for(const [label,fn] of [['工作摘要',()=>run('brief')],['交叉驗收',()=>run('cross')],['新一輪',()=>run('round')],['批次清理',()=>cleanupDialog843()],
+   ['路徑',()=>run('paths',null)],['用量預警',()=>run('budget')],['管理記憶',()=>run('forget')],['經典欄寬',()=>run('width')]]){
+   const button=action82(label,()=>{menu82.close();$('#right').focus();Promise.resolve(fn()).catch(e=>showError(e.message))})
+   button.dataset.acc82='';tools.append(button)
+  }
+  updates.after(tools)
+ }
  content82.querySelectorAll('[data-tool]').forEach((b,i)=>keyTag82(b,String(i+1)))
  content82.querySelectorAll('[data-fn]').forEach((b,i)=>keyTag82(b,'MPDUFKQ'[i]))
  content82.append(item('div','↑ ↓ 選取　Enter 開啟　Esc 返回　或直接按標示鍵','hint82'))
@@ -2091,6 +2332,7 @@ function finish83(status){
   else{
    const old=terminal
    ++clipSerial841
+   closeReader846();draft843=false;submitting843=0
    terminal=side83.t
    mainName83=side83.name
    seq=status.nextSeq;pending=null;keys=[];queued=0
@@ -2200,7 +2442,7 @@ function sync83(st){
 
 
 
-// 8.4.5 • Room coordinates are shared by both engines. +X is east, -Z is north.
+// 8.4.6 • Room coordinates are shared by both engines. +X is east, -Z is north.
 // Each workstation has a local origin at the chair, with +Z towards the desk.
 window.PM81.space831=(()=>{
  const {sin,cos,PI,tan,atan2}=Math
