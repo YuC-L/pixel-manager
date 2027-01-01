@@ -1,4 +1,4 @@
-name: Verify Pixel Manager 8.4.6
+name: Publish Pixel Manager 8.4.6
 on:
   push:
     branches: ['automation/verify-publish-8.4.6']
@@ -6,7 +6,7 @@ permissions:
   contents: read
 concurrency: pixel-manager-release-846
 env:
-  REVISION: 'c416ff35dbc1a398c5890998f5d04f91ab6b7253'
+  REVISION: '8aac0995e824929f7556b65021495cb4c266427e'
   MANIFEST_SUM: '6a3a9a78241662491cbd8af623ed65c8811c0174a56b36cc4fc1969ce0d8c03b'
   POWERSHELL_TELEMETRY_OPTOUT: '1'
 jobs:
@@ -167,3 +167,74 @@ jobs:
           if((Get-Module PixelManager81).Version -ne [version]'8.4.6'){throw 'Wrong module version'}
           if((PixelManager81\cx -Manager -Paths).Tasks -ne "$root\manager-task"){throw 'Wrong Codex path'}
           if((PixelManager81\ccx -Manager -Paths).Tasks -ne "$root\manager-task\Claude"){throw 'Wrong Claude path'}
+  publish:
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - name: Validate exact release tree and build package
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch --no-tags --depth=1 https://github.com/YuC-L/pixel-manager.git "$REVISION"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          test "$(git ls-remote https://github.com/YuC-L/pixel-manager.git refs/heads/main | cut -f1)" = "$REVISION"
+          echo "$MANIFEST_SUM  SHA256SUMS.txt" | sha256sum -c -
+          sha256sum --quiet -c SHA256SUMS.txt
+          pwsh -NoProfile -NonInteractive -File tools/Build-Release.ps1 -OutputDirectory "$RUNNER_TEMP"
+          python3 - <<'PY'
+          import hashlib,os,pathlib,zipfile
+          root=pathlib.Path('.')
+          contents={l[66:]:l[:64] for l in (root/'SHA256SUMS.txt').read_text().splitlines()}
+          contents['SHA256SUMS.txt']=os.environ['MANIFEST_SUM']
+          with zipfile.ZipFile(os.path.join(os.environ['RUNNER_TEMP'],'PixelManager-8.4.6-Full.zip')) as z:
+              assert len(z.namelist())==len(contents) and set(z.namelist())==set(contents)
+              for k,h in contents.items():
+                  assert hashlib.sha256(z.read(k)).hexdigest()==h, k
+          PY
+      - name: Upload draft and verify attachment before making it public
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: YuC-L/pixel-manager
+        run: |
+          set -euo pipefail
+          [ "$(gh api repos/YuC-L/pixel-manager/commits/main --jq .sha)" = "$REVISION" ]
+          [ "$(gh api repos/YuC-L/pixel-manager/releases/latest --jq .tag_name)" = v8.4.5 ]
+          test -z "$(git ls-remote https://github.com/YuC-L/pixel-manager.git refs/tags/v8.4.6)"
+          zip="$RUNNER_TEMP/PixelManager-8.4.6-Full.zip"
+          filehash="sha256:$(sha256sum "$zip" | cut -d' ' -f1)"
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          ## Pixel Manager 8.4.6
+
+          這次更新適用於 Codex 與 Claude Code 的圖形工作台。既有快捷鍵和 Antigravity 派工流程維持原樣。
+
+          - **經理狀態**　修正回覆結束後一直顯示「正在處理本回合」的問題。若缺少結束紀錄，系統會核對同一對話的最後答覆、終端完成訊號與連續兩次空白輸入框。證據不足時顯示「經理狀態待同步」。工具仍在執行、等待授權或有草稿時會暫停交接。
+          - **經典看板**　在右側按 **Tab** 就能開啟工作摘要、交叉驗收、新一輪、批次清理、路徑、用量預警、管理記憶和經典欄寬。**Tab → K** 仍可開啟原看板。
+          - **工單詳情**　依工單狀態提供桌面開啟、續談、匯出、路徑、封存與還原。清理前核對工單與審查卡的範圍，卡片變更後請重新開啟。刪除 Codex 經理對話後再核對一般與封存清單。
+          - **摺疊指令**　等左欄回到輸入提示並捲到底部，按「摺疊指令」就能逐組展開 Called 和常見工具輸出。按「回到原文」繼續操作。閱讀模式只讀取終端緩衝區最近 1,000 列。
+          - **模型與推理強度**　按 **Tab → M** 讀取本機 CLI 支援的選項。目前經理回報值和下次啟動的設定分開顯示。
+
+          ## 更新方式
+
+          工作和交接結束後，關閉所有經理，在 PowerShell 執行 `cx -Update` 或 `ccx -Update`。也可從右側 **Tab → 9** 檢查更新。全新安裝請下載 **PixelManager-8.4.6-Full.zip**，解壓至空白資料夾，執行 `.\Install.ps1 -Cleanup Keep`。重開 PowerShell 後，以 `cx -Manager -Check` 或 `ccx -Manager -Check` 檢查。
+
+          [操作與驗收步驟](https://github.com/YuC-L/pixel-manager/blob/v8.4.6/Manual.zh-TW.md#846-使用與驗收)
+
+          測試涵蓋 Windows PowerShell 5.1、WebView2 原生貼上與草稿、兩版圖形選單、安裝及離線更新。對話與派工使用模擬資料，未以登入帳號派工或刪除實際對話。
+          NOTES
+          gh release create v8.4.6 "$zip" --draft --target "$REVISION" --title 'Pixel Manager 8.4.6' --notes-file "$RUNNER_TEMP/notes.md"
+          rid=$(gh api "repos/$GH_REPO/releases?per_page=50" --jq '.[] | select(.draft and .tag_name=="v8.4.6") | .id')
+          test -n "$rid"
+          gh api "repos/$GH_REPO/releases/$rid" | jq -e --arg hash "$filehash" --arg rev "$REVISION" '.draft and (.prerelease|not) and .target_commitish==$rev and (.assets|length)==1 and .assets[0].name=="PixelManager-8.4.6-Full.zip" and .assets[0].state=="uploaded" and .assets[0].digest==$hash'
+          [ "$(gh api repos/YuC-L/pixel-manager/commits/main --jq .sha)" = "$REVISION" ]
+          gh release edit v8.4.6 --draft=false --latest
+          gh api repos/YuC-L/pixel-manager/releases/latest | jq -e --arg hash "$filehash" '.tag_name=="v8.4.6" and .assets[0].digest==$hash'
+          mkdir -p "$RUNNER_TEMP/downloaded"
+          gh release download v8.4.6 --pattern "PixelManager-8.4.6-Full.zip" --dir "$RUNNER_TEMP/downloaded"
+          cmp -- "$zip" "$RUNNER_TEMP/downloaded/PixelManager-8.4.6-Full.zip"
+          echo "Verified download $filehash"
