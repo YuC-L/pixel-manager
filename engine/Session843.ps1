@@ -1,7 +1,9 @@
 ﻿# Keep the ID separate from worker tickets. No transcript text is copied into this list.
+. (Join-Path $PSScriptRoot 'History845.ps1')
 function Initialize-Session843 {
  if($vendor -notin 'codex','claude'){return}
  $script:lastMeter843=0L
+ $script:activityCache845=@{};$script:managerPreview845=$null;$script:undoManager845=$null
  $script:seenSid843=''
  $script:explicitExit843=$false
  $fields=@{
@@ -31,6 +33,11 @@ function Sync-Manager843([switch]$Force) {
  if(!(Test-Id81 $sid) -or $sid -cne (Get-CurrentManager843) -or @($b.tasks|Where-Object thread -eq $sid).Count){return}
  $list=@($b.managers843)
  $record=$list|Where-Object id -ceq $sid|Select-Object -First 1
+ if($script:seenSid843 -cne $sid -or !$record){
+  # A CLI status line, usage delta, or local slash command is not evidence of a user turn.
+  $verified=Get-Activity845 $sid $now
+  if($verified.state -ne 'valid' -or $record.deletePending834){return}
+ }
  $changed=$false
  if(!$record){
   $record=[pscustomobject]@{id=$sid;at=$now;phase='ready';tokens=$null;baseline=[bool]($Resume -and !$script:seenSid843)}
@@ -40,7 +47,8 @@ function Sync-Manager843([switch]$Force) {
   $record.at=$now
   $record.phase='ready'
   Add-Member -InputObject $record -NotePropertyName note -NotePropertyValue '' -Force
-  $b.managers843=@($record)+@($list|Where-Object id -cne $sid|Select-Object -First 19)
+  $prior=@($list|Where-Object id -cne $sid)
+  $b.managers843=@($record)+@($prior|Where-Object deletePending834)+@($prior|Where-Object { !$_.deletePending834 }|Select-Object -First 19)
   $script:seenSid843=$sid
   $changed=$true
  }
@@ -60,6 +68,7 @@ function Sync-Manager843([switch]$Force) {
 }
 function Get-DesktopError843([string]$Text,[bool]$Timeout=$false){
  if($Timeout){return '桌面程式逾時，結果未知。請先核對桌面版，避免重送。'}
+ if($Text -match '^本機紀錄待核對'){return $Text}
  switch -Regex ($Text){
   '(?i)already running|active session|another terminal|currently open|in use|still running|another process|busy' {return '原對話仍在執行或被占用，請先結束原終端的該對話。'}
   '(?i)not logged|login|sign.in|subscription|entitlement|unauthorized' {return '請確認桌面版與 CLI 登入相同帳戶，且支援桌面續談。'}
@@ -89,6 +98,8 @@ function Open-Manager843([string]$Sid,[switch]$AfterExit){
   if($vendor -eq 'claude'){throw 'Claude 無法同時在兩邊接管同一對話。請啟用離開後開啟，等工作完成後輸入 /exit。'}
   if((Get-Meter82).busy){throw '請等經理回合完成。'}
  }
+ if($row.deletePending834){throw '請先核對上次刪除的結果。'}
+ Assert-Open845 $Sid $row.at $work -Manager
  $row.phase='sending'
  $note='已送出要求，請在本機桌面版核對原對話。'
  try{
@@ -122,12 +133,13 @@ function Close-Manager843 {
  if($vendor -notin 'codex','claude' -or !$normal84 -or $relay83){return}
  if($nativeMode -and !($WebTerminal -and $tty.ended -and $tty.code -eq 0)){return}
  if(!$nativeMode -and (!$script:explicitExit843 -or $managerBusy)){return}
- if(!$b.managerDesktop843){Write-Host '結束經理　自動開啟已關閉，未送出經理對話的桌面開啟要求。';return}
  Sync-Manager843 -Force
+ if(!$b.managerDesktop843){Write-Host '結束經理　自動開啟已關閉，未送出經理對話的桌面開啟要求。';return}
  $last=Get-CurrentManager843
  if(!(Test-Id81 $last) -or $last -cne $script:seenSid843){Write-Host '結束經理　未取得可核對的經理 ID，未送出桌面開啟要求。';return}
  $item=$b.managers843|Where-Object id -ceq $last|Select-Object -First 1
  if($item -and $item.phase -eq 'ready'){
+  if((Get-Activity845 $last $item.at -Fresh).state -ne 'valid'){Write-Host '沒有可核對的經理訊息，已略過桌面續談。';return}
   $result=Open-Manager843 $last -AfterExit
   Write-Host "經理桌面續談　ID 末六碼 $($last.Substring($last.Length-6))　$($result.message)"
  }else{

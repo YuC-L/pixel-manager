@@ -78,7 +78,7 @@ function Start-Review81($Sources,$Focus,$AutoFix){
    Assert-AgyDelivery842 $t
    $body+="`n$($t.id)　看板已核對下列寫入，請獨立檢查檔案、需求及測試限制。`n"+((Get-AgyReceipts842 $t) -join "`n")
   }
-  $body+="`n`n$($t.id)　$($t.details)`n工作回報（僅供比對）`n$($t.result)`n$($t.evidence)"
+  $body+="`n`n$(Get-Display845 $t)　$($t.details)`n工作回報（僅供比對）`n$($t.result)`n$($t.evidence)"
   $members+=$t.id
  }
  $info=Get-Project81 $baseProject $baseRepo
@@ -92,15 +92,17 @@ function Start-Review81($Sources,$Focus,$AutoFix){
   }
   if($b.economy843 -and $null -ne $AutoFix){$AutoFix=[Math]::Min(1,[int]$AutoFix)}
  }
- $new=New-Card81 ([pscustomobject]@{code="QA-$($b.seq+1)";title="審查 $($members -join '、')";details=(Limit-Text81 $body 44000)}) $info (New-Id81) 1 @() $type
+ $names845=if($vendor -in 'codex','claude'){@(Get-DisplayIds845 $members)}else{$members}
+ $new=New-Card81 ([pscustomobject]@{code=(Get-ReviewCode845);title="審查 $($names845 -join '、')";details=(Limit-Text81 $body 44000)}) $info (New-Id81) 1 @() $type
  if($reviewKey843){Add-Member -InputObject $new -NotePropertyName reviewKey843 -NotePropertyValue $reviewKey843}
  $new.sources=$members
+ if($vendor -in 'codex','claude'){$new|Add-Member NoteProperty names845 @($names845)}
  foreach($mid in $members){
   $original=Get-Card81 $mid
   $original.audit='running'
   if($type -eq 'review' -and !$original.fixing){$original.attempts=0;$original.autoFix=if($null -eq $AutoFix){1}else{[math]::Min(2,[math]::Max(0,[int]$AutoFix))}}
   $original.fixing=$false
-  Add-Event81 $original '拉拉' review ("審查中 "+$new.id)
+  Add-Event81 $original '拉拉' review ("審查中 "+(Get-Display845 $new))
  }
  @{id=$new.id;code=$new.code;state=$new.state;sources=$members}
 }
@@ -127,7 +129,7 @@ function Get-Summary81($Project,$View){
  if($View -eq 'today'){$rows=@($rows|Where-Object {[DateTimeOffset]::FromUnixTimeMilliseconds($_.updated).LocalDateTime.Date -eq [datetime]::Today -or $_.state -notin 'done','cancelled'})}
  $lines=@("# 丁丁工作摘要　$(Get-Date -Format yyyy-MM-dd)")
  foreach($t in $rows){
-  $lines+="$($t.project)　$($t.id) $($t.title)　$(Get-Label81 $t)　$($t.summary)"
+  $lines+="$($t.project)　$(Get-Display845 $t) $(Get-Title845 $t)　$(Get-Label81 $t)　$($t.summary)"
   if($View -eq 'activity'){$lines+=@($t.trail|Select-Object -Last 4|ForEach-Object {"$($_.by)　$($_.text)"})}
  }
  foreach($n in $b.notes){if(!$Project -or $Project -eq $n.project){$lines+="$($n.project)　$($n.kind)　$($n.text)"}}
@@ -137,7 +139,7 @@ function Get-Document81($T,$Kind){
  if($Kind -eq 'reader'){return Get-History81 $T}
  if($T.qa -or $T.state -ne 'done' -or $Kind -notin 'jira','pr','changes','tests'){throw '文件草稿限已驗收的原票。'}
  $title=@{jira='Jira 回覆';pr='PR 說明';changes='變更清單';tests='測試與限制'}[$Kind]
- $parts=@("# $title　$($T.code)　$($T.title)")
+ $parts=@("# $title　$($T.code)　$(Get-Title845 $T)")
  if($Kind -in 'jira','pr'){$parts+=@("## 需求",$T.details,"## 成果",$T.result)}
  if($Kind -ne 'tests'){
   $parts+='## 已記錄的修改'

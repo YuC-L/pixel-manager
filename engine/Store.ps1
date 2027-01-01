@@ -98,6 +98,46 @@ function Get-Project81([string]$Name,[string]$Repo,[switch]$Discover){
  }
  [pscustomobject]@{project=$name;folder=$base;scope=$repo;scope_dir=$area;repositories=$repos;projectRules=$rules;fingerprint=Get-Hash81 (ConvertTo-Text81 $rules)}
 }
+# Visible sequence numbers are local to this board. Never reuse internal references.
+function Initialize-Counters845 {
+ if($vendor -notin 'codex','claude'){return}
+ if(!$b.PSObject.Properties['taskSeq844']){
+  # Preserve the high water mark on pre-8.4.4 boards, including removed cards.
+  Add-Member -InputObject $b -NotePropertyName taskSeq844 -NotePropertyValue ([long]$b.seq)
+ }
+ if(!$b.PSObject.Properties['qaSeq845']){
+  $last=0L
+  foreach($ticket in $b.tasks){
+   if($ticket.qa -and $ticket.code -match '^QA-([0-9]{1,12})$'){$last=[Math]::Max($last,[long]$Matches[1])}
+  }
+  Add-Member -InputObject $b -NotePropertyName qaSeq845 -NotePropertyValue $last
+ }
+}
+function Get-ReviewCode845 {
+ if($vendor -notin 'codex','claude'){return "QA-$($b.seq+1)"}
+ Initialize-Counters845
+ $next=[long]$b.qaSeq845
+ do{$next++;$code='QA-{0:D3}' -f $next}while($b.tasks.code -contains $code)
+ $b.qaSeq845=$next
+ $code
+}
+function Get-Display845($Ticket){
+ if($vendor -notin 'codex','claude' -or !$Ticket.code){return $Ticket.id}
+ return $Ticket.code
+}
+function Get-DisplayIds845($Ids){
+ foreach($id in $Ids){
+  $t=$b.tasks|Where-Object id -eq $id|Select-Object -First 1
+  if($t){Get-Display845 $t}else{'已移除的工單'}
+ }
+}
+function Get-Title845($Ticket){
+ if($vendor -in 'codex','claude' -and $Ticket.qa -and $Ticket.title -match '^審查 T[0-9]+(、T[0-9]+)*$'){
+  $names=if($Ticket.names845){$Ticket.names845}else{Get-DisplayIds845 $Ticket.sources}
+  return '審查 '+($names -join '、')
+ }
+ return $Ticket.title
+}
 function Initialize-Board81 {
  $script:visitSeq832=0
  $script:visits832=@()
@@ -124,6 +164,7 @@ function Initialize-Board81 {
  }else{
   $script:b=[pscustomobject]@{schema=81;vendor=$vendor;work=$work;round=1;seq=0;tasks=@();plans=@();memories=@();notes=@();models=[pscustomobject]@{manager=$null;worker=$null;reviewer=$null};budget=0;managerTokens=0;cue=$null;width=35;teamNote=''}
  }
+ Initialize-Counters845
  $script:owner=New-Id81
  foreach($t in $b.tasks){if($t.owner -eq 'waiting'){$t.owner=$owner;$t.rev++}}
  $script:messages=@();$script:pendingTurns=@();$script:jobs=@{};$script:managerId='';$script:seen=@{};$script:pendingNotices=@{}
@@ -183,7 +224,7 @@ function Get-Usage81([string]$Project){
  foreach($t in $list){if($null -ne $t.tokens){$known++;$sum+=$t.tokens;if($t.qa){$qa+=$t.tokens}else{$worker+=$t.tokens}}}
  [ordered]@{total=$sum;known=$known;missing=$list.Count-$known;budget=$b.budget;roles=[ordered]@{worker=$worker;reviewer=$qa};manager=$b.managerTokens;cards=@($list|Select-Object id,project,tokens)}
 }
-# Only a confirmed new round on an empty board enables a separate display number.
+# Only a confirmed new round on an empty board resets both display counters.
 # Permanent T identifiers, references and folder suffixes must never be reset.
 function Test-TaskCounter844 {
  return ($vendor -in 'codex','claude' -and $null -ne $b.PSObject.Properties['taskSeq844'])

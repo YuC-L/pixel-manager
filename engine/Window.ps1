@@ -105,7 +105,7 @@ function Invoke-WindowMessage813($Json,[switch]$DisplayProbe){
    return '@chat'
   }else{
    $reply=Invoke-Board81 $request
-   if($request.op -notin 'ping','update84','purgePreview','cancelPurge','purge','recycle','handoffPreview','handoffRead','handoffList','handoffSave','handoffStart','handoffCancel','handoffCommit','handoffTerm','catalog','brief','plans','memories','detail','audit','trail','read','docs','changes','desktop','export'){Save-Board81}
+   if($request.op -notin 'ping','history845','update84','purgePreview','cancelPurge','purge','recycle','handoffPreview','handoffRead','handoffList','handoffSave','handoffStart','handoffCancel','handoffCommit','handoffTerm','catalog','brief','plans','memories','detail','audit','trail','read','docs','changes','desktop','export'){Save-Board81}
   }
   return ConvertTo-Text81 @{serial=$m.serial;data=$reply}
  }catch{

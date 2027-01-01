@@ -334,20 +334,20 @@ function New-Preview82 {
  $created=[datetime]::Now
  $name=$created.ToString('yyyyMMdd-HHmmss')+'-'+$vendor+'-'+(New-Id81)+'.md'
  $lines=@("# 經理交接 · $vendor · 第 $($b.round) 輪","$($created.ToString('yyyy/MM/dd HH:mm:ss'))  |  $work","來源對話  $($m.sid)","未結 $($open.Count)  ·  待回答 $($ask.Count)  ·  待核計畫 $(@(Get-Plans81).Count)",'','## 待你回答')
- foreach($t in $ask){$lines+="- $($t.id)  $(Hide-Secret82 $t.question 650)"}
+ foreach($t in $ask){$lines+="- $(Get-Display845 $t)  $(Hide-Secret82 $t.question 650)"}
  if(!$ask.Count){$lines+='沒有待答問題'}
  $lines+=@('','## 接手清單')
  foreach($t in $open){
-  $lines+="- $($t.id) · $(Get-Label81 $t) · $(Hide-Secret82 $t.project 80)  $(Hide-Secret82 $t.title 120)  rev=$($t.rev)"
+  $lines+="- $(Get-Display845 $t) · $(Get-Label81 $t) · $(Hide-Secret82 $t.project 80)  $(Hide-Secret82 (Get-Title845 $t) 120)  rev=$($t.rev)"
   $lines+="  執行對話 $(if(Test-Id81 $t.thread){$t.thread}else{'尚未建立'})  ·  $(if($t.edit){'限定修改'}else{'唯讀'})  ·  範圍 $(Hide-Secret82 $t.scope 160)"
-  if($t.after){$lines+="  相依 $($t.after -join ', ')"}
+  if($t.after){$deps=if($vendor -in 'codex','claude'){Get-DisplayIds845 $t.after}else{$t.after};$lines+="  相依 $($deps -join ', ')"}
   if($t.reply){$lines+="  答覆狀態 $($t.reply.delivery)，不可重送。"}
   if($t.summary){$lines+='  '+(Hide-Secret82 $t.summary 240)}else{$lines+='  '+(Hide-Secret82 $t.details 220)}
  }
  if(!$open.Count){$lines+='沒有未結工單'}
  foreach($plan in Get-Plans81){$lines+="待核計畫 $($plan.id)，保留原狀。"}
  $lines+=@('','## 最近完成與團隊備註')
- foreach($t in $done){$lines+="- $($t.id) $(Hide-Secret82 $t.title 110)  $(Hide-Secret82 $t.summary 190)"}
+ foreach($t in $done){$lines+="- $(Get-Display845 $t) $(Hide-Secret82 (Get-Title845 $t) 110)  $(Hide-Secret82 $t.summary 190)"}
  if($b.teamNote){$lines+=Hide-Secret82 $b.teamNote 260}
  if(!$b.teamNote -and !$done.Count){$lines+='尚無紀錄'}
  $lines+=@('','## 經理對話摘錄')

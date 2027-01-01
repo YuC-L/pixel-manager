@@ -15,7 +15,12 @@ function Get-Visible81($T){
  $inTransit=($nativeMode -and $vendor -in 'claude','antigravity' -and !$T.archived -and $T.owner -eq $owner -and $T.state -in 'ask','blocked' -and $T.reply.delivery -in 'sent','read')
  $kind=if($inTransit){'pending'}elseif($ask){'question'}elseif($T.state -eq 'working'){'running'}else{'history'}
  $can=(!$T.cleared834) -and (Test-Id81 $T.thread) -and $T.state -notin 'working','queued' -and $T.audit -ne 'running'
- $row=[ordered]@{id=$T.id;key=Get-Key81 $T;ref=$T.ref;title=$T.title;code=$T.code;rev=$T.rev;round=$T.round;archived=$T.archived;project=$T.project;scope=$T.scope;label=Get-Label81 $T;thread=$T.thread;kind=$kind
+ $displayTitle=Get-Title845 $T
+ $related=($T.sources -join '、')
+ if($T.qa -and $vendor -in 'codex','claude'){
+  $related=if($T.names845){$T.names845 -join '、'}else{(Get-DisplayIds845 $T.sources) -join '、'}
+ }
+ $row=[ordered]@{id=$T.id;key=Get-Key81 $T;ref=$T.ref;title=$displayTitle;code=$T.code;rev=$T.rev;round=$T.round;archived=$T.archived;project=$T.project;scope=$T.scope;label=Get-Label81 $T;thread=$T.thread;kind=$kind
   state=if($T.qa -and $T.state -eq 'working'){'qa'}else{$T.state}
   summary=Limit-Text81 $T.summary 400;question=$T.question;canReply=$ask;resend=($T.reply.delivery -eq 'local' -and $T.owner -eq $owner)
   access=if($T.edit){'可修改'}else{'唯讀'}
@@ -24,7 +29,7 @@ function Get-Visible81($T){
   updated=$T.updated;steps=Limit-Text81 $T.details 560;check=$T.audit;live=(!$T.archived -and $T.state -notin 'done','cancelled')
   draft=(!$T.qa -and $T.state -eq 'done');limit=$T.limit;note=$T.question;focus=($T.claims -join '、');feed=@($T.trail|Select-Object -Last 4)
   after=@(foreach($d in $T.after){[ordered]@{id=$d;ok=([bool]($b.tasks|Where-Object {$_.id -eq $d -and $_.state -eq 'done'}))}})
-  corrections=$T.attempts;reviewOf=($T.sources -join '、');desktopLabel=Get-DesktopLabel834 $T;resumeOK=$can;recycleOK=Test-BoardDelete834 $T 'chat';purgeOK=Test-BoardDelete834 $T 'full';clearing=[bool]$T.cleared834
+  corrections=$T.attempts;reviewOf=$related;desktopLabel=Get-DesktopLabel834 $T;resumeOK=$can;recycleOK=Test-BoardDelete834 $T 'chat';purgeOK=Test-BoardDelete834 $T 'full';clearing=[bool]$T.cleared834
  }
  [pscustomobject]$row
 }
@@ -52,7 +57,7 @@ function Get-Conflicts81{
    }
    if($paths.Count){
     $token=Get-Hash81 "$($left.ref) $($right.ref) $($paths.path -join '|')"
-    [ordered]@{token=$token;keys=@($left.ref,$right.ref);names=@($left.id,$right.id);project=$left.project;paths=$paths;count=$paths.Count;hint=$hint;same=($left.owner -eq $owner -and $right.owner -eq $owner)}
+    [ordered]@{token=$token;keys=@($left.ref,$right.ref);names=@((Get-Display845 $left),(Get-Display845 $right));project=$left.project;paths=$paths;count=$paths.Count;hint=$hint;same=($left.owner -eq $owner -and $right.owner -eq $owner)}
    }
   }
  }
@@ -90,7 +95,8 @@ function Get-Snapshot81{
 function Get-Detail81($T){
  $s=Get-Label81 $T
  $items=@()
- $items+=,@('工單',"$($T.id)　$($T.code)　$($T.title)　$s")
+ $title=Get-Title845 $T
+ $items+=,@('工單',"$(Get-Display845 $T)　$title　$s")
  $items+=,@('專案與範圍',"$($T.cwd)`n$($T.scopeDir)")
  $items+=,@('工作對話',"$($T.thread)`n$($T.role)　$($T.usedModel)　$($T.usedEffort)")
  $label834=Get-DesktopLabel834 $T
@@ -143,6 +149,7 @@ function Invoke-Board81($R){
    if($R.token -is [string]){Revoke-Preview843 $R.token}
    return @{closed=$true}
   }
+  'history845'{return Invoke-History845 $R}
   'openManager843'{return Open-Manager843 $R.id}
   'economy843'{
    if($R.value -isnot [bool] -or $vendor -notin 'codex','claude' -or $relay83){throw '請在交接結束後核對平台及設定。'}
@@ -185,6 +192,7 @@ function Invoke-Board81($R){
     foreach($plan in $approved844){if(!(Test-StaleNumber844 $plan)){throw '仍有已核准未啟動的派工，請先核對。'}}
     # Never let resetting the display counter revive an obsolete approval.
     foreach($plan in $approved844){$plan.state='cancelled'}
+    Add-Member -InputObject $b -NotePropertyName qaSeq845 -NotePropertyValue 0L -Force
     Add-Member -InputObject $b -NotePropertyName taskSeq844 -NotePropertyValue 0L -Force
    }
    $b.managerTokens=0;if($b.PSObject.Properties['totalKnown843']){$b.totalKnown843=$false};$b.round++;$b.cue=$null;return @{message="進入第 $($b.round) 輪。已保留歷史。"}
@@ -198,8 +206,8 @@ function Invoke-Board81($R){
    }
    if($targets.Count -lt 2 -or !([string]$R.focus).Trim()){throw '需要至少兩張工單與驗收重點。'}
    $review=Start-Review81 $targets (Limit-Text81 $R.focus 900) 0
-   if($review.reused){return @{message="相同報告已有審查 $($review.id)，未重複啟動。"}}
-   return @{message="已啟動交叉驗收 $($review.id) 。"}
+   if($review.reused){return @{message="相同報告已有審查 $($review.code)，未重複啟動。"}}
+   return @{message="已啟動交叉驗收 $($review.code) 。"}
   }
   'coordinate'{
    $hit=Get-Conflicts81|Where-Object token -eq $R.token|Select-Object -First 1
